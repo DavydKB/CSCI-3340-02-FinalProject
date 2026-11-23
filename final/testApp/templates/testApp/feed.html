@@ -1,32 +1,134 @@
+
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Posts</title>
+    <title>Feed</title>
+    <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
-<header>
-    <nav>
-        <a href="{% url 'feed' %}">Home</a>
-        <a href="{% url 'profile_page' %}">Profile</a>
-        <a href="{% url 'event_page' %}">Events</a>
-    </nav>
-</header>
 <body>
-    <h1>All Posts</h1>
+    <aside class="sidebar">
+        <div class="logo">
+            <a href="{% url 'feed' %}">
+                <img src="{% static 'testApp/images/logo_small.png' %}" alt="Site Logo">
+            </a>
+        </div>
 
-    {% for post in posts %}
-        <p>
-            {{ post.title }}
-            {{ post.date_created }}
-        </p>
-    {% empty %}
-        <p>No posts yet.</p>
-    {% endfor %}
+        <nav>
+            <a href="{% url 'home' %}">
+                <i class="fa-solid fa-house"></i>
+                Home
+            </a>
 
-    <form method="post" action="{% url 'logout' %}">
-    {% csrf_token %}
-    <button type="submit">Logout</button>
-</form>
+            <a href="#">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Search
+            </a>
+
+            <a href="#">
+                <i class="fa-regular fa-comment"></i>
+                Chat
+            </a>
+
+            <a href="{% url 'event_page' %}">
+                <i class="fa-regular fa-calendar"></i>
+                Events
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-users"></i>
+                Clubs
+            </a>
+            
+            <a href="{% url 'profile_page' %}">
+                <i class="fa-solid fa-user"></i>
+                <span>Profile</span>
+            </a>
+
+            <a href="#">
+                <i class="fa-solid fa-gear"></i>
+                Settings
+            </a>
+        </nav>
+
+        <button type="button" class="post-button" onclick="document.getElementById('post-dialog').showModal()">
+            Post
+        </button>
+
+        <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Logout</button>
+        </form>
+    </aside>
+
+    <main class="feed-container">
+
+        <dialog id="post-dialog">
+            <button type="button" class="close-button" onclick="document.getElementById('post-dialog').close()">
+                &times;
+            </button>
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="post-title">
+                    <label for="{{ form.title.id_for_label }}">Title</label>
+                    {{ form.title }}
+                </div>
+
+                <div class="post-body">
+                    {{ form.body }}
+                </div>
+
+                <div class="post-form-bottom">
+                    <label for="media" class="media-button">
+                        <i class="fa-solid fa-folder"></i>
+                    </label>
+
+                    <input
+                        type="file"
+                        name="media"
+                        id="media"
+                        accept="image/*,video/*"
+                        multiple
+                    >
+
+                    <button type="submit">Post</button>
+                </div>
+            </form>
+        </dialog>
+
+
+        <section class="posts">
+            {% for post in posts %}
+                <article class="post">
+                    <h2>{{ post.title }}</h2>
+                    <p>{{ post.body }}</p>
+
+                    {% for media in post.media.all %}
+                        {% if media.media_type == "image" %}
+                            <img src="{{ media.file.url }}" alt="Post image" class="post-media">
+                        {% elif media.media_type == "video" %}
+                            <video controls class="post-media">
+                                <source src="{{ media.file.url }}">
+                                Your browser does not support this video.
+                            </video>
+                        {% endif %}
+                    {% endfor %}
+
+                    <small>
+                        Posted by {{ post.author }}
+                        on {{ post.date_created|date:"M d, Y" }}
+                    </small>
+                </article>
+            {% empty %}
+                <p>No posts yet.</p>
+            {% endfor %}
+        </section>
+    </main>
 </body>
 </html>
