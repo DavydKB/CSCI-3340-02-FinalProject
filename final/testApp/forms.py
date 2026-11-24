@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth import get_user_model
 from django.contrib.auth import authenticate
-from .models import Post
+from .models import Club, Event, Post
 
 
 User = get_user_model()
@@ -84,3 +84,39 @@ class PostForm(forms.ModelForm):
     class Meta:
         model = Post
         fields = ["title", "body"]
+
+
+class EventForm(forms.ModelForm):
+    class Meta:
+        model = Event
+        fields = ["name", "description", "start_time"]
+        widgets = {
+            "name": forms.TextInput(attrs={
+                "placeholder": "Event name",
+                "maxlength": 50,
+            }),
+            "description": forms.Textarea(attrs={
+                "placeholder": "Add event details…",
+                "rows": 4,
+            }),
+            "start_time": forms.DateTimeInput(
+                attrs={"type": "datetime-local"},
+                format="%Y-%m-%dT%H:%M",
+            ),
+        }
+
+
+class ClubForm(forms.ModelForm):
+    class Meta:
+        model = Club
+        fields = ["name", "description"]
+        widgets = {
+            "name": forms.TextInput(attrs={
+                "placeholder": "Club name",
+                "maxlength": 50,
+            }),
+            "description": forms.Textarea(attrs={
+                "placeholder": "What does this club do?",
+                "rows": 4,
+            }),
+        }

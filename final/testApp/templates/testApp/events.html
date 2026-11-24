@@ -1,11 +1,173 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Events</title>
+    <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/events.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
-    <h1>test events page</h1>
+    <aside class="sidebar">
+        <div class="logo">
+            <a href="{% url 'feed' %}" aria-label="Go to feed">
+                <img src="{% static 'testApp/images/logo_small.png' %}" alt="Campus Social logo">
+            </a>
+        </div>
+
+        <nav aria-label="Main navigation">
+            <a href="{% url 'feed' %}">
+                <i class="fa-solid fa-house" aria-hidden="true"></i>
+                Home
+            </a>
+            <a href="#">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                Search
+            </a>
+            <a href="#">
+                <i class="fa-regular fa-comment" aria-hidden="true"></i>
+                Chat
+            </a>
+            <a href="{% url 'event_page' %}" aria-current="page">
+                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                Events
+            </a>
+            <a href="{% url 'club_search' %}">
+                <i class="fa-solid fa-users" aria-hidden="true"></i>
+                Clubs
+            </a>
+            <a href="{% url 'profile_page' %}">
+                <i class="fa-solid fa-user" aria-hidden="true"></i>
+                <span>Profile</span>
+            </a>
+            <a href="#">
+                <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                Settings
+            </a>
+        </nav>
+
+        <button type="button" class="post-button" onclick="document.getElementById('event-dialog').showModal()">
+            New Event
+        </button>
+
+        <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Logout</button>
+        </form>
+    </aside>
+
+    <main class="events-container" id="main-content">
+        <div class="events-heading">
+            <div>
+                <p class="eyebrow">Campus calendar</p>
+                <h1>Events</h1>
+            </div>
+            <button type="button" class="create-event-button" onclick="document.getElementById('event-dialog').showModal()">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                Create event
+            </button>
+        </div>
+
+        <form class="event-filters" method="GET" action="{% url 'event_page' %}" role="search">
+            <div class="search-field">
+                <label for="event-search">Search events</label>
+                <div>
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input
+                        id="event-search"
+                        type="search"
+                        name="q"
+                        value="{{ query }}"
+                        placeholder="Search event names or details…"
+                        autocomplete="off"
+                    >
+                </div>
+            </div>
+
+            <fieldset class="status-filter">
+                <legend>Show</legend>
+                <div>
+                    <input type="radio" id="status-upcoming" name="status" value="upcoming" {% if status == "upcoming" %}checked{% endif %}>
+                    <label for="status-upcoming">Upcoming</label>
+                    <input type="radio" id="status-all" name="status" value="all" {% if status == "all" %}checked{% endif %}>
+                    <label for="status-all">All</label>
+                    <input type="radio" id="status-past" name="status" value="past" {% if status == "past" %}checked{% endif %}>
+                    <label for="status-past">Past</label>
+                </div>
+            </fieldset>
+
+            <button type="submit" class="filter-button">Apply</button>
+        </form>
+
+        <section class="event-list" aria-label="Event results">
+            {% for event in events %}
+                <article class="event-card">
+                    {% if event.start_time %}
+                        <time class="event-date" datetime="{{ event.start_time|date:'c' }}">
+                            <span>{{ event.start_time|date:"M" }}</span>
+                            <strong>{{ event.start_time|date:"d" }}</strong>
+                        </time>
+                    {% else %}
+                        <div class="event-date event-date-unscheduled" aria-label="Date not scheduled">
+                            <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                        </div>
+                    {% endif %}
+
+                    <div class="event-details">
+                        <h2>{{ event.name }}</h2>
+                        {% if event.start_time %}
+                            <p class="event-time">
+                                <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                                {{ event.start_time|date:"l, M j, Y · g:i A" }}
+                            </p>
+                        {% else %}
+                            <p class="event-time">Date and time to be announced</p>
+                        {% endif %}
+                        {% if event.description %}
+                            <p class="event-description">{{ event.description }}</p>
+                        {% endif %}
+                    </div>
+                </article>
+            {% empty %}
+                <div class="event-empty">
+                    <i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i>
+                    <h2>No events found</h2>
+                    <p>Try a different search or create a new event.</p>
+                </div>
+            {% endfor %}
+        </section>
+    </main>
+
+    <dialog id="event-dialog" class="event-dialog">
+        <button type="button" class="close-button" aria-label="Close event form" onclick="document.getElementById('event-dialog').close()">
+            &times;
+        </button>
+
+        <form method="POST" action="{% url 'event_page' %}">
+            {% csrf_token %}
+            <h2>Create event</h2>
+
+            {% if form.errors %}
+                <div class="form-errors" role="alert" tabindex="-1">
+                    Please correct the highlighted fields.
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="event-field {% if field.errors %}field-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <small>{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="submit-event-button">Create event</button>
+        </form>
+    </dialog>
 </body>
 </html>

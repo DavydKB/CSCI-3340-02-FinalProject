@@ -1,0 +1,349 @@
+.clubs-container {
+    min-height: 100vh;
+    margin-left: 207px;
+    box-sizing: border-box;
+    padding: 36px 44px 64px;
+    background: #fafafa;
+}
+
+.clubs-heading,
+.club-search,
+.club-grid {
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.clubs-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.clubs-heading h1 {
+    margin: 2px 0 0;
+    font-size: 38px;
+}
+
+.eyebrow {
+    margin: 0;
+    color: #0066b3;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.create-club-button,
+.submit-club-button,
+.club-search button {
+    border: none;
+    border-radius: 24px;
+    background: #0066b3;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.create-club-button {
+    padding: 12px 18px;
+}
+
+.create-club-button i {
+    margin-right: 7px;
+}
+
+.club-search {
+    margin-bottom: 22px;
+}
+
+.club-search > label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.club-search > div {
+    position: relative;
+    display: flex;
+}
+
+.club-search i {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    color: #777;
+}
+
+.club-search input {
+    width: 100%;
+    height: 48px;
+    box-sizing: border-box;
+    padding: 8px 120px 8px 38px;
+    border: 1px solid #bbb;
+    border-radius: 24px;
+    background: white;
+    font-size: 16px;
+}
+
+.club-search button {
+    position: absolute;
+    right: 5px;
+    top: 5px;
+    height: 38px;
+    padding: 0 18px;
+}
+
+.club-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.club-card {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 16px;
+    min-height: 120px;
+    box-sizing: border-box;
+    padding: 18px;
+    border: 1px solid #dedede;
+    border-radius: 12px;
+    background: white;
+}
+
+.club-avatar {
+    display: flex;
+    width: 72px;
+    height: 72px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #eaf4fb;
+    color: #005494;
+    font-size: 28px;
+    font-weight: 800;
+}
+
+.club-details {
+    min-width: 0;
+}
+
+.club-details h2 {
+    margin: 3px 0 7px;
+    overflow-wrap: anywhere;
+}
+
+.club-details p {
+    margin: 0;
+    color: #555;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.club-no-description {
+    font-style: italic;
+}
+
+.club-empty {
+    grid-column: 1 / -1;
+    padding: 56px 20px;
+    border: 1px dashed #bbb;
+    border-radius: 12px;
+    text-align: center;
+    color: #666;
+}
+
+.club-empty i {
+    font-size: 36px;
+}
+
+.club-empty h2 {
+    margin: 12px 0 4px;
+    color: #222;
+}
+
+.club-empty p {
+    margin: 0;
+}
+
+.club-dialog {
+    width: 520px;
+    max-width: calc(100% - 32px);
+    border: 1px solid #ccc;
+    border-radius: 12px;
+    padding: 24px;
+}
+
+.club-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.club-dialog form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.club-dialog h2 {
+    margin: 0 20px 2px 0;
+}
+
+.close-button {
+    float: right;
+    border: none;
+    background: none;
+    font-size: 28px;
+    cursor: pointer;
+}
+
+.club-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.club-field label {
+    font-weight: 700;
+}
+
+.club-field input,
+.club-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #bbb;
+    border-radius: 8px;
+    padding: 11px 12px;
+    font: inherit;
+}
+
+.club-field textarea {
+    resize: vertical;
+}
+
+.field-error input,
+.field-error textarea {
+    border-color: #b42318;
+}
+
+.club-field small,
+.form-errors {
+    color: #b42318;
+}
+
+.form-errors {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fef3f2;
+}
+
+.submit-club-button {
+    align-self: flex-end;
+    padding: 11px 18px;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid #78b7df;
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+@media (max-width: 800px) {
+    .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 10px 14px;
+    }
+
+    .sidebar .logo,
+    .sidebar nav a span,
+    .sidebar nav a:nth-child(2),
+    .sidebar nav a:nth-child(3),
+    .sidebar nav a:nth-child(7),
+    .sidebar .post-button,
+    .sidebar form {
+        display: none;
+    }
+
+    .sidebar nav {
+        width: auto;
+        flex-direction: row;
+        gap: 4px;
+    }
+
+    .sidebar nav a {
+        padding: 8px 10px;
+        font-size: 16px;
+    }
+
+    .clubs-container {
+        margin-left: 0;
+        padding: 24px 16px 48px;
+    }
+
+    .clubs-heading h1 {
+        font-size: 32px;
+    }
+
+    .club-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 520px) {
+    .create-club-button {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        font-size: 0;
+    }
+
+    .create-club-button i {
+        margin: 0;
+        font-size: 16px;
+    }
+
+    .club-search input {
+        padding-right: 12px;
+    }
+
+    .club-search button {
+        position: static;
+        width: 38px;
+        margin-left: 8px;
+        padding: 0;
+        overflow: hidden;
+        color: transparent;
+    }
+
+    .club-card {
+        grid-template-columns: 56px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .club-avatar {
+        width: 56px;
+        height: 56px;
+        font-size: 22px;
+    }
+}

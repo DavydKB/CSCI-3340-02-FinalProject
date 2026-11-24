@@ -1,5 +1,7 @@
 from django.shortcuts import render,redirect
-from .models import Post, PostMedia
+from django.utils import timezone
+from django.db.models import Q
+from .models import Club, Event, Post, PostMedia
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required #Need to login to see page.
 from .forms import *
@@ -63,6 +65,61 @@ def profile(request):
 
 @login_required
 def events(request):
-    return render(request, "testApp/events.html")
+    if request.method == "POST":
+        form = EventForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect("event_page")
+    else:
+        form = EventForm()
 
-#def club
+    query = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "upcoming")
+    events = Event.objects.all()
+
+    if query:
+        events = events.filter(
+            Q(name__icontains=query) | Q(description__icontains=query)
+        )
+
+    now = timezone.now()
+    if status == "upcoming":
+        events = events.filter(
+            Q(start_time__gte=now) | Q(start_time__isnull=True)
+        ).order_by("start_time")
+    elif status == "past":
+        events = events.filter(start_time__lt=now).order_by("-start_time")
+    else:
+        status = "all"
+        events = events.order_by("-start_time")
+
+    return render(request, "testApp/events.html", {
+        "events": events,
+        "form": form,
+        "query": query,
+        "status": status,
+    })
+
+@login_required
+def clubs(request):
+    if request.method == "POST":
+        form = ClubForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect("club_search")
+    else:
+        form = ClubForm()
+
+    query = request.GET.get("q", "").strip()
+    clubs = Club.objects.all()
+    if query:
+        clubs = clubs.filter(
+            Q(name__icontains=query) | Q(description__icontains=query)
+        )
+    clubs = clubs.order_by("name")
+
+    return render(request, "testApp/clubs.html", {
+        "clubs": clubs,
+        "form": form,
+        "query": query,
+    })
