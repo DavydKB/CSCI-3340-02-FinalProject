@@ -1,7 +1,7 @@
-from django.shortcuts import render,redirect
+from django.shortcuts import render,redirect, get_object_or_404
 from django.utils import timezone
 from django.db.models import Q
-from .models import Club, Event, Post, PostMedia
+from .models import Club, Event, Post, PostMedia, Comment
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required #Need to login to see page.
 from .forms import *
@@ -123,3 +123,19 @@ def clubs(request):
         "form": form,
         "query": query,
     })
+
+@login_required
+def add_comment(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+
+    if request.method == "POST":
+        body = request.POST.get("body", "").strip()
+
+        if body:
+            Comment.objects.create(
+                post=post,
+                author=request.user,
+                body=body
+            )
+
+    return redirect("feed")

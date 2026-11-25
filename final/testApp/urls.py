@@ -6,6 +6,7 @@ from .forms import * #custom forms
 urlpatterns = [
     path("", views.home, name = "home"),    
     path("feed/", views.feed, name = "feed"),
+    path("comment/<int:post_id>/", views.add_comment, name="add_comment"),
     path("profile/", views.profile, name = "profile_page"),
     path("events/", views.events, name = "event_page"),
     path("clubs/", views.clubs, name = "club_search"),
