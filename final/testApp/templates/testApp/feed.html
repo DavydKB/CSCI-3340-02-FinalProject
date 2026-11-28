@@ -78,10 +78,12 @@
                 <div class="post-title">
                     <label for="{{ form.title.id_for_label }}">Title</label>
                     {{ form.title }}
+                    <small id="title-counter">0/100 characters</small>
                 </div>
 
                 <div class="post-body">
                     {{ form.body }}
+                    <small id="body-counter">0/500 characters</small>
                 </div>
 
                 <div class="post-form-bottom">
@@ -128,18 +130,19 @@
                         <h4>Comments ({{ post.comments.count }})</h4>
 
                         {% for comment in post.comments.all %}
-                            <p>
-                                <strong>{{ comment.author }}:</strong>
-                                {{ comment.body }}
-                            </p>
+                        <p class="comment-text"><strong>{{ comment.author }}:</strong> {{ comment.body }}</p>
                         {% empty %}
                             <p>No comments yet.</p>
                         {% endfor %}
 
                         <form method="POST" action="{% url 'add_comment' post.id %}">
                             {% csrf_token %}
-                            <input type="text" name="body" placeholder="Write a comment..." required>
-                            <button type="submit">Comment</button>
+                        <input type="text" name="body"
+                            placeholder="Write a comment..."
+                            maxlength="250" required>
+
+                        <small class="comment-counter">0/250 characters</small>                            
+                        <button type="submit">Comment</button>
                         </form>
                 </article>
             {% empty %}
@@ -147,5 +150,45 @@
             {% endfor %}
         </section>
     </main>
+
+    <script>
+        function characterCounter(input, counter, limit) {
+            input.maxLength = limit;
+
+            function updateCounter() {
+                counter.textContent =
+                    input.value.length + "/" + limit + " characters";
+
+                if (input.value.length >= limit) {
+                    counter.style.color = "red";
+                } else {
+                    counter.style.color = "gray";
+                }
+            }
+
+            input.addEventListener("input", updateCounter);
+            updateCounter();
+        }
+
+        characterCounter(
+            document.getElementById("{{ form.title.id_for_label }}"),
+            document.getElementById("title-counter"),
+            100
+        );
+
+        characterCounter(
+            document.getElementById("{{ form.body.id_for_label }}"),
+            document.getElementById("body-counter"),
+            500
+        );
+
+        document.querySelectorAll(".comment-counter").forEach(function(counter) {
+            characterCounter(
+                counter.previousElementSibling,
+                counter,
+                250
+            );
+        });
+    </script>
 </body>
 </html>
