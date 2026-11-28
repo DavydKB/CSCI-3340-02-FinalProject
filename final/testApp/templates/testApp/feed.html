@@ -124,6 +124,23 @@
                         Posted by {{ post.author }}
                         on {{ post.date_created|date:"M d, Y" }}
                     </small>
+                    <hr>
+                        <h4>Comments ({{ post.comments.count }})</h4>
+
+                        {% for comment in post.comments.all %}
+                            <p>
+                                <strong>{{ comment.author }}:</strong>
+                                {{ comment.body }}
+                            </p>
+                        {% empty %}
+                            <p>No comments yet.</p>
+                        {% endfor %}
+
+                        <form method="POST" action="{% url 'add_comment' post.id %}">
+                            {% csrf_token %}
+                            <input type="text" name="body" placeholder="Write a comment..." required>
+                            <button type="submit">Comment</button>
+                        </form>
                 </article>
             {% empty %}
                 <p>No posts yet.</p>
