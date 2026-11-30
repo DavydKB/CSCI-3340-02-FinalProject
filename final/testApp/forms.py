@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth import get_user_model
 from django.contrib.auth import authenticate
-from .models import Club, Event, Post
+from .models import Club, Event, Post, Comment
 
 
 User = get_user_model()
@@ -120,3 +120,8 @@ class ClubForm(forms.ModelForm):
                 "rows": 4,
             }),
         }
+        
+class CommentForm(forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ["body"]

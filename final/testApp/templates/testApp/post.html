@@ -1,0 +1,210 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ post.title }}</title>
+    <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/post.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <a href="{% url 'feed' %}">
+                <img src="{% static 'testApp/images/logo_small.png' %}" alt="Site Logo">
+            </a>
+        </div>
+
+        <nav>
+            <a href="{% url 'home' %}">
+                <i class="fa-solid fa-house"></i>
+                Home
+            </a>
+            <a href="#">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Search
+            </a>
+            <a href="#">
+                <i class="fa-regular fa-comment"></i>
+                Chat
+            </a>
+            <a href="{% url 'event_page' %}">
+                <i class="fa-regular fa-calendar"></i>
+                Events
+            </a>
+            <a href="{% url 'club_search' %}">
+                <i class="fa-solid fa-users"></i>
+                Clubs
+            </a>
+            <a href="{% url 'profile_page' %}">
+                <i class="fa-solid fa-user"></i>
+                <span>Profile</span>
+            </a>
+            <a href="#">
+                <i class="fa-solid fa-gear"></i>
+                Settings
+            </a>
+        </nav>
+
+        <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Logout</button>
+        </form>
+    </aside>
+
+    <main class="feed-container">
+        <a href="{% url 'feed' %}" class="back-button">
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to feed
+        </a>
+
+        <section class="posts">
+            <article class="post">
+                <h2>{{ post.title }}</h2>
+                <p>{{ post.body }}</p>
+
+                <div class="post-media-container">
+                    {% for media in post.media.all %}
+                        {% if media.media_type == "image" %}
+                            <img src="{{ media.file.url }}" alt="Post image" class="post-media">
+                        {% elif media.media_type == "video" %}
+                            <video controls class="post-media">
+                                <source src="{{ media.file.url }}">
+                                Your browser does not support this video.
+                            </video>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                <small>
+                    Posted by {{ post.author }}
+                    on {{ post.date_created|date:"M d, Y" }}
+                </small>
+
+                <div class="post-actions">
+                    <button
+                        type="button"
+                        class="like-button"
+                        data-url="{% url 'like_post' post.id %}"
+                        data-liked="{% if request.user in post.likes.all %}true{% else %}false{% endif %}"
+                    >
+                        <i class="fa-heart like-icon {% if request.user in post.likes.all %}fa-solid{% else %}fa-regular{% endif %}"></i>
+                        <span class="like-count">{{ post.likes.count }}</span>
+                    </button>
+                </div>
+
+                <hr>
+
+                <h3>Comments ({{ post.comments.count }})</h3>
+
+                <div class="comment-list">
+                    {% for comment in post.comments.all %}
+                        <div class="comment">
+                            <p class="comment-text"><strong>{{ comment.author }}:</strong> {{ comment.body }}</p>
+
+                            <small>{{ comment.date_created|date:"M d, Y" }}</small>
+
+                            <button
+                                type="button"
+                                class="comment-like-button"
+                                data-url="{% url 'like_comment' comment.id %}"
+                                data-liked="{% if request.user in comment.likes.all %}true{% else %}false{% endif %}"
+                            >
+                                <i class="fa-heart like-icon {% if request.user in comment.likes.all %}fa-solid{% else %}fa-regular{% endif %}"></i>
+                                <span class="like-count">{{ comment.likes.count }}</span>
+                            </button>
+                        </div>
+                    {% empty %}
+                        <p>No comments yet.</p>
+                    {% endfor %}
+                </div>
+
+                <form method="POST" action="{% url 'add_comment' post.id %}">
+                    {% csrf_token %}
+                    <input
+                        type="text"
+                        name="body"
+                        placeholder="Write a comment..."
+                        maxlength="250"
+                        required
+                    >
+                    <small class="comment-counter">0/250 characters</small>
+                    <button type="submit">Comment</button>
+                </form>
+            </article>
+        </section>
+    </main>
+
+    <script>
+        function characterCounter(input, counter, limit) {
+            input.maxLength = limit;
+            function updateCounter() {
+                counter.textContent = input.value.length + "/" + limit + " characters";
+
+                if (input.value.length >= limit) {
+                    counter.style.color = "red";
+                } else {
+                    counter.style.color = "gray";
+                }
+            }
+
+            input.addEventListener("input", updateCounter);
+            updateCounter();
+        }
+
+        document.querySelectorAll(".comment-counter").forEach(function(counter) {
+            characterCounter(counter.previousElementSibling, counter, 250);
+        });
+    </script>
+
+    <dialog id="image-dialog">
+        <button type="button" id="close-image">&times;</button>
+        <img id="enlarged-image" src="" alt="Enlarged post image">
+    </dialog>
+
+    <script>
+        const imageDialog = document.getElementById("image-dialog");
+        const enlargedImage = document.getElementById("enlarged-image");
+        document.querySelectorAll(".post-media-container img").forEach(function(image) {
+            image.addEventListener("click", function() {
+                enlargedImage.src = image.src;
+                imageDialog.showModal();
+            });
+        });
+
+        const requestedImage = new URLSearchParams(window.location.search).get("image");
+        if (requestedImage) {
+            const image = Array.from(document.querySelectorAll(".post-media-container img"))
+                .find(function(image) {
+                    return image.src === requestedImage;
+                });
+
+            if (image) {
+                enlargedImage.src = image.src;
+                imageDialog.showModal();
+            }
+        }
+
+        document.getElementById("close-image").addEventListener("click", function() {
+            imageDialog.close();
+        });
+
+        imageDialog.addEventListener("click", function(event) {
+            if (event.target === imageDialog) {
+                imageDialog.close();
+            }
+        });
+
+        imageDialog.addEventListener("close", function() {
+            enlargedImage.src = "";
+        });
+    </script>
+
+    <script src="{% static 'testApp/js/media-carousel.js' %}"></script>
+    <script src="{% static 'testApp/js/likes.js' %}"></script>
+</body>
+</html>

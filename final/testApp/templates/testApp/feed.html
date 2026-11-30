@@ -1,4 +1,3 @@
-
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
@@ -23,17 +22,14 @@
                 <i class="fa-solid fa-house"></i>
                 Home
             </a>
-
             <a href="#">
                 <i class="fa-solid fa-magnifying-glass"></i>
                 Search
             </a>
-
             <a href="#">
                 <i class="fa-regular fa-comment"></i>
                 Chat
             </a>
-
             <a href="{% url 'event_page' %}">
                 <i class="fa-regular fa-calendar"></i>
                 Events
@@ -43,12 +39,11 @@
                 <i class="fa-solid fa-users"></i>
                 Clubs
             </a>
-            
+        
             <a href="{% url 'profile_page' %}">
                 <i class="fa-solid fa-user"></i>
                 <span>Profile</span>
             </a>
-
             <a href="#">
                 <i class="fa-solid fa-gear"></i>
                 Settings
@@ -86,7 +81,8 @@
                     <small id="body-counter">0/500 characters</small>
                 </div>
 
-                <div class="post-form-bottom">
+            <div class="post-form-bottom">
+                <div class="media-upload">
                     <label for="media" class="media-button">
                         <i class="fa-solid fa-folder"></i>
                     </label>
@@ -99,57 +95,63 @@
                         multiple
                     >
 
-                    <button type="submit">Post</button>
+                    <span id="selected-files">No files selected</span>
                 </div>
+
+                <button type="submit">Post</button>
+            </div>
             </form>
         </dialog>
 
 
-        <section class="posts">
+        <section class="posts feed-posts">
             {% for post in posts %}
-                <article class="post">
+                <article class="post" data-post-url="{% url 'post_detail' post.id %}">
+                    <div class="post-author">
+                        <span>{{ post.author }}</span>
+                    </div>
+
                     <h2>{{ post.title }}</h2>
                     <p>{{ post.body }}</p>
 
-                    {% for media in post.media.all %}
-                        {% if media.media_type == "image" %}
-                            <img src="{{ media.file.url }}" alt="Post image" class="post-media">
-                        {% elif media.media_type == "video" %}
-                            <video controls class="post-media">
-                                <source src="{{ media.file.url }}">
-                                Your browser does not support this video.
-                            </video>
-                        {% endif %}
-                    {% endfor %}
-
-                    <small>
-                        Posted by {{ post.author }}
-                        on {{ post.date_created|date:"M d, Y" }}
-                    </small>
-                    <hr>
-                        <h4>Comments ({{ post.comments.count }})</h4>
-
-                        {% for comment in post.comments.all %}
-                        <p class="comment-text"><strong>{{ comment.author }}:</strong> {{ comment.body }}</p>
-                        {% empty %}
-                            <p>No comments yet.</p>
+                    <div class="post-media-container">
+                        {% for media in post.media.all %}
+                            {% if media.media_type == "image" %}
+                                <img src="{{ media.file.url }}" alt="Post image" class="post-media">
+                            {% elif media.media_type == "video" %}
+                                <video controls class="post-media">
+                                    <source src="{{ media.file.url }}">
+                                </video>
+                            {% endif %}
                         {% endfor %}
+                    </div>
 
-                        <form method="POST" action="{% url 'add_comment' post.id %}">
-                            {% csrf_token %}
-                        <input type="text" name="body"
-                            placeholder="Write a comment..."
-                            maxlength="250" required>
+                    <small>Posted on {{ post.date_created|date:"M d, Y" }}</small>
 
-                        <small class="comment-counter">0/250 characters</small>                            
-                        <button type="submit">Comment</button>
-                        </form>
+                    <div class="post-actions">
+                        <button
+                            type="button"
+                            class="like-button"
+                            data-url="{% url 'like_post' post.id %}"
+                            data-liked="{% if request.user in post.likes.all %}true{% else %}false{% endif %}"
+                        >
+                            <i class="fa-heart like-icon {% if request.user in post.likes.all %}fa-solid{% else %}fa-regular{% endif %}"></i>
+                            <span class="like-count">{{ post.likes.count }}</span>
+                        </button>
+
+                        <a href="{% url 'post_detail' post.id %}" class="comments">
+                            <i class="fa-regular fa-comment"></i>
+                            <span>{{ post.comments.count }}</span>
+                        </a>
+                    </div>
                 </article>
             {% empty %}
                 <p>No posts yet.</p>
             {% endfor %}
         </section>
     </main>
+    <script src="{% static 'testApp/js/likes.js' %}"></script>
+    <script src="{% static 'testApp/js/media-carousel.js' %}"></script>
 
     <script>
         function characterCounter(input, counter, limit) {
@@ -188,6 +190,53 @@
                 counter,
                 250
             );
+        });
+    </script>
+
+    <script>
+        document.querySelectorAll(".post[data-post-url]").forEach(function(post) {
+            post.addEventListener("click", function(event) {
+                const image = event.target.closest(".post-media-container img");
+                if (image) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    window.location.href = post.dataset.postUrl + "?image=" + encodeURIComponent(image.src);
+                    return;
+                }
+                if (event.target.closest(".carousel-control, .carousel-dot, .post-author, .post-media-container video, .like-button, .post-actions a")) {
+                    return;
+                }
+
+                window.location.href = post.dataset.postUrl;
+            });
+        });
+    </script>
+
+    <script>
+        const mediaInput = document.getElementById("media");
+        const selectedFiles = document.getElementById("selected-files");
+        let selectedMedia = [];
+        mediaInput.addEventListener("change", function() {
+            const newFiles = Array.from(mediaInput.files);
+            newFiles.forEach(function(file) {
+                if (!selectedMedia.some(existing =>
+                    existing.name === file.name &&
+                    existing.size === file.size &&
+                    existing.lastModified === file.lastModified
+                )) {
+                    selectedMedia.push(file);
+                }
+            });
+
+            const transfer = new DataTransfer();
+            selectedMedia.forEach(function(file) {
+                transfer.items.add(file);
+            });
+
+            mediaInput.files = transfer.files;
+            selectedFiles.textContent = selectedMedia.length
+                ? selectedMedia.map(file => file.name).join(", ")
+                : "No files selected";
         });
     </script>
 </body>

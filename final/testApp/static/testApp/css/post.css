@@ -1,0 +1,110 @@
+.post .comment-text {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.post .comment-text strong {
+    display: inline;
+}
+
+.comment-list {
+    margin-top: 15px;
+    text-align: left;
+}
+
+.comment {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+.comment p,
+.comment small {
+    text-align: left;
+}
+
+.comment-list input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.post h2 a {
+    color: black;
+    text-decoration: none;
+}
+
+.post h2 a:hover {
+    color: #0066b3;
+}
+
+.back-button {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: black;
+    text-decoration: none;
+}
+
+.back-button:hover {
+    color: #0066b3;
+}
+
+.post-media-container img {
+    cursor: zoom-in;
+}
+
+.post-media-container video {
+    cursor: default;
+}
+
+#image-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: 100vw;
+    height: 100vh;
+    max-width: 100vw;
+    max-height: 100vh;
+    border: none;
+    padding: 0;
+    background: transparent;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+}
+
+#image-dialog[open] {
+    display: flex;
+}
+
+#image-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.92);
+}
+
+#enlarged-image {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100vw;
+    max-height: 100vh;
+    object-fit: contain;
+    border: none;
+    box-shadow: none;
+    outline: none;
+}
+
+#close-image {
+    position: fixed;
+    top: 20px;
+    left: 25px;
+    border: none;
+    background: none;
+    color: white;
+    font-size: 35px;
+    cursor: pointer;
+}

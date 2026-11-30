@@ -1,10 +1,11 @@
-from django.shortcuts import render,redirect, get_object_or_404
+from django.shortcuts import render,redirect,get_object_or_404
 from django.utils import timezone
 from django.db.models import Q
 from .models import Club, Event, Post, PostMedia, Comment
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required #Need to login to see page.
 from .forms import *
+from django.http import JsonResponse
 
 def home(request):
     if request.user.is_authenticated:
@@ -59,6 +60,56 @@ def feed(request):
         "form": form
     })
 
+@login_required
+def like_post(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+
+    if request.method == "POST":
+        if request.user in post.likes.all():
+            post.likes.remove(request.user)
+            liked = False
+        else:
+            post.likes.add(request.user)
+            liked = True
+
+        return JsonResponse({
+            "liked": liked,
+            "like_count": post.likes.count()
+        })
+
+
+@login_required
+def add_comment(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+
+    if request.method == "POST":
+        form = CommentForm(request.POST)
+
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.post = post
+            comment.author = request.user
+            comment.save()
+
+    return redirect("post_detail", post_id=post.id)
+
+@login_required
+def like_comment(request, comment_id):
+    comment = get_object_or_404(Comment, id=comment_id)
+
+    if request.method == "POST":
+        if request.user in comment.likes.all():
+            comment.likes.remove(request.user)
+            liked = False
+        else:
+            comment.likes.add(request.user)
+            liked = True
+
+        return JsonResponse({
+            "liked": liked,
+            "like_count": comment.likes.count()
+        })
+    
 @login_required
 def profile(request):
     return render(request, "testApp/profile.html")
@@ -125,17 +176,9 @@ def clubs(request):
     })
 
 @login_required
-def add_comment(request, post_id):
+def post_detail(request, post_id):
     post = get_object_or_404(Post, id=post_id)
 
-    if request.method == "POST":
-        body = request.POST.get("body", "").strip()
-
-        if body:
-            Comment.objects.create(
-                post=post,
-                author=request.user,
-                body=body
-            )
-
-    return redirect("feed")
+    return render(request, "testApp/post.html", {
+        "post": post
+    })
