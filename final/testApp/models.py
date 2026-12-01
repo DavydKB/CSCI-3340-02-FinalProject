@@ -59,6 +59,13 @@ class Comment(models.Model):
         on_delete=models.CASCADE,
         related_name="comments"
     )
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="replies"
+    )
     likes = models.ManyToManyField(
     settings.AUTH_USER_MODEL,
     related_name="liked_comments",
@@ -73,6 +80,25 @@ class Comment(models.Model):
     def __str__(self):
         return f"Comment by {self.author} on {self.post}"
 
+class CommentMedia(models.Model):
+    MEDIA_TYPES = [
+        ("image", "Image"),
+        ("video", "Video"),
+    ]
+
+    comment = models.ForeignKey(
+        Comment,
+        on_delete=models.CASCADE,
+        related_name="media"
+    )
+    file = models.FileField(upload_to="comment_media/")
+    media_type = models.CharField(
+        max_length=10,
+        choices=MEDIA_TYPES
+    )
+
+    def __str__(self):
+        return f"{self.media_type} for {self.comment}"
 
 class Profile (models.Model):
     user = models.OneToOneField(

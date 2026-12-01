@@ -108,3 +108,48 @@
     font-size: 35px;
     cursor: pointer;
 }
+
+.comment-replies {
+    margin-left: 25px;
+    padding-left: 15px;
+    border-left: 2px solid #ddd;
+}
+
+.comment-media {
+    display: block;
+    max-width: 100%;
+    max-height: 400px;
+    margin: 10px 0;
+    border-radius: 8px;
+}
+
+.comment-media img {
+    object-fit: contain;
+}
+
+.comment video {
+    width: 100%;
+    max-width: 500px;
+}
+
+.reply-form {
+    margin: 10px 0;
+}
+
+.reply-form summary {
+    display: inline-block;
+    cursor: pointer;
+    padding: 5px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #f5f5f5;
+    list-style: none;
+}
+
+.reply-form summary::-webkit-details-marker {
+    display: none;
+}
+
+.reply-form form {
+    margin-top: 10px;
+}

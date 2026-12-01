@@ -1,7 +1,7 @@
 from django.shortcuts import render,redirect,get_object_or_404
 from django.utils import timezone
 from django.db.models import Q
-from .models import Club, Event, Post, PostMedia, Comment
+from .models import Club, Event, Post, PostMedia, Comment, CommentMedia
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required #Need to login to see page.
 from .forms import *
@@ -77,7 +77,6 @@ def like_post(request, post_id):
             "like_count": post.likes.count()
         })
 
-
 @login_required
 def add_comment(request, post_id):
     post = get_object_or_404(Post, id=post_id)
@@ -86,10 +85,39 @@ def add_comment(request, post_id):
         form = CommentForm(request.POST)
 
         if form.is_valid():
+            media_file = request.FILES.get("media")
+            media_type = None
+
+            if media_file:
+                if media_file.content_type.startswith("image/"):
+                    media_type = "image"
+                elif media_file.content_type.startswith("video/"):
+                    media_type = "video"
+                else:
+                    return redirect("post_detail", post_id=post.id)
+
             comment = form.save(commit=False)
             comment.post = post
             comment.author = request.user
+
+            parent_id = request.POST.get("parent_id")
+
+            if parent_id:
+                parent = get_object_or_404(
+                    Comment,
+                    id=parent_id,
+                    post=post
+                )
+                comment.parent = parent
+
             comment.save()
+
+            if media_file:
+                CommentMedia.objects.create(
+                    comment=comment,
+                    file=media_file,
+                    media_type=media_type
+                )
 
     return redirect("post_detail", post_id=post.id)
 

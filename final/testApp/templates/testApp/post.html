@@ -100,30 +100,7 @@
                 <hr>
 
                 <h3>Comments ({{ post.comments.count }})</h3>
-
-                <div class="comment-list">
-                    {% for comment in post.comments.all %}
-                        <div class="comment">
-                            <p class="comment-text"><strong>{{ comment.author }}:</strong> {{ comment.body }}</p>
-
-                            <small>{{ comment.date_created|date:"M d, Y" }}</small>
-
-                            <button
-                                type="button"
-                                class="comment-like-button"
-                                data-url="{% url 'like_comment' comment.id %}"
-                                data-liked="{% if request.user in comment.likes.all %}true{% else %}false{% endif %}"
-                            >
-                                <i class="fa-heart like-icon {% if request.user in comment.likes.all %}fa-solid{% else %}fa-regular{% endif %}"></i>
-                                <span class="like-count">{{ comment.likes.count }}</span>
-                            </button>
-                        </div>
-                    {% empty %}
-                        <p>No comments yet.</p>
-                    {% endfor %}
-                </div>
-
-                <form method="POST" action="{% url 'add_comment' post.id %}">
+                <form method="POST" action="{% url 'add_comment' post.id %}" enctype="multipart/form-data">
                     {% csrf_token %}
                     <input
                         type="text"
@@ -133,8 +110,16 @@
                         required
                     >
                     <small class="comment-counter">0/250 characters</small>
+                    <input type="file" name="media" accept="image/*,video/*">
                     <button type="submit">Comment</button>
                 </form>
+                <div class="comment-list">
+                    {% for comment in post.comments.all %}
+                        {% if not comment.parent %}
+                            {% include "testApp/comment.html" with comment=comment post=post %}
+                        {% endif %}
+                    {% endfor %}
+                </div>
             </article>
         </section>
     </main>
