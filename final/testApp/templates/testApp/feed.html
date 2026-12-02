@@ -34,12 +34,10 @@
                 <i class="fa-regular fa-calendar"></i>
                 Events
             </a>
-
             <a href="{% url 'club_search' %}">
                 <i class="fa-solid fa-users"></i>
                 Clubs
             </a>
-        
             <a href="{% url 'profile_page' %}">
                 <i class="fa-solid fa-user"></i>
                 <span>Profile</span>
@@ -61,7 +59,6 @@
     </aside>
 
     <main class="feed-container">
-
         <dialog id="post-dialog">
             <button type="button" class="close-button" onclick="document.getElementById('post-dialog').close()">
                 &times;
@@ -95,61 +92,82 @@
                         multiple
                     >
 
-                    <span id="selected-files">No files selected</span>
-                </div>
+                        <span id="selected-files">No files selected</span>
+                    </div>
 
-                <button type="submit">Post</button>
-            </div>
+                    <button type="submit">Post</button>
+                </div>
             </form>
         </dialog>
 
+        <div class="feed-layout">
+            <section class="posts feed-posts">
+                {% for post in posts %}
+                    <article class="post" data-post-url="{% url 'post_detail' post.id %}">
+                        <div class="post-author">
+                            <span>{{ post.author }}</span>
+                        </div>
 
-        <section class="posts feed-posts">
-            {% for post in posts %}
-                <article class="post" data-post-url="{% url 'post_detail' post.id %}">
-                    <div class="post-author">
-                        <span>{{ post.author }}</span>
-                    </div>
+                        <h2>{{ post.title }}</h2>
+                        <p>{{ post.body }}</p>
 
-                    <h2>{{ post.title }}</h2>
-                    <p>{{ post.body }}</p>
+                        <div class="post-media-container">
+                            {% for media in post.media.all %}
+                                {% if media.media_type == "image" %}
+                                    <img src="{{ media.file.url }}" alt="Post image" class="post-media">
+                                {% elif media.media_type == "video" %}
+                                    <video controls class="post-media">
+                                        <source src="{{ media.file.url }}">
+                                    </video>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
 
-                    <div class="post-media-container">
-                        {% for media in post.media.all %}
-                            {% if media.media_type == "image" %}
-                                <img src="{{ media.file.url }}" alt="Post image" class="post-media">
-                            {% elif media.media_type == "video" %}
-                                <video controls class="post-media">
-                                    <source src="{{ media.file.url }}">
-                                </video>
-                            {% endif %}
-                        {% endfor %}
-                    </div>
+                        <small>Posted on {{ post.date_created|date:"M d, Y" }}</small>
 
-                    <small>Posted on {{ post.date_created|date:"M d, Y" }}</small>
+                        <div class="post-actions">
+                            <button
+                                type="button"
+                                class="like-button"
+                                data-url="{% url 'like_post' post.id %}"
+                                data-liked="{% if request.user in post.likes.all %}true{% else %}false{% endif %}"
+                            >
+                                <i class="fa-heart like-icon {% if request.user in post.likes.all %}fa-solid{% else %}fa-regular{% endif %}"></i>
+                                <span class="like-count">{{ post.likes.count }}</span>
+                            </button>
 
-                    <div class="post-actions">
-                        <button
-                            type="button"
-                            class="like-button"
-                            data-url="{% url 'like_post' post.id %}"
-                            data-liked="{% if request.user in post.likes.all %}true{% else %}false{% endif %}"
-                        >
-                            <i class="fa-heart like-icon {% if request.user in post.likes.all %}fa-solid{% else %}fa-regular{% endif %}"></i>
-                            <span class="like-count">{{ post.likes.count }}</span>
-                        </button>
+                            <a href="{% url 'post_detail' post.id %}" class="comments">
+                                <i class="fa-regular fa-comment"></i>
+                                <span>{{ post.comments.count }}</span>
+                            </a>
+                        </div>
+                    </article>
+                {% empty %}
+                    <p>No posts yet.</p>
+                {% endfor %}
+            </section>
 
-                        <a href="{% url 'post_detail' post.id %}" class="comments">
-                            <i class="fa-regular fa-comment"></i>
-                            <span>{{ post.comments.count }}</span>
+            <aside class="feed-right-sidebar">
+                <section class="upcoming-events">
+                    <h2>Upcoming Events</h2>
+
+                    {% for event in upcoming_events %}
+                        <a href="{% url 'event_page' %}" class="upcoming-event">
+                            <h3>{{ event.name }}</h3>
+                            <p>{{ event.start_time|date:"M d, Y - g:i A" }}</p>
                         </a>
-                    </div>
-                </article>
-            {% empty %}
-                <p>No posts yet.</p>
-            {% endfor %}
-        </section>
+                    {% empty %}
+                        <p>No upcoming events.</p>
+                    {% endfor %}
+
+                    <a href="{% url 'event_page' %}" class="view-all-events">
+                        View all events
+                    </a>
+                </section>
+            </aside>
+        </div>
     </main>
+
     <script src="{% static 'testApp/js/likes.js' %}"></script>
     <script src="{% static 'testApp/js/media-carousel.js' %}"></script>
 
@@ -216,8 +234,10 @@
         const mediaInput = document.getElementById("media");
         const selectedFiles = document.getElementById("selected-files");
         let selectedMedia = [];
+
         mediaInput.addEventListener("change", function() {
             const newFiles = Array.from(mediaInput.files);
+
             newFiles.forEach(function(file) {
                 if (!selectedMedia.some(existing =>
                     existing.name === file.name &&
@@ -229,6 +249,7 @@
             });
 
             const transfer = new DataTransfer();
+
             selectedMedia.forEach(function(file) {
                 transfer.items.add(file);
             });

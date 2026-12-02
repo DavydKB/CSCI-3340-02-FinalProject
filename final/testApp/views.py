@@ -54,10 +54,14 @@ def feed(request):
         form = PostForm()
 
     posts = Post.objects.order_by("-date_created")
+    upcoming_events = Event.objects.filter(
+        start_time__gte=timezone.now()
+    ).order_by("start_time")[:5]
 
     return render(request, "testApp/feed.html", {
         "posts": posts,
-        "form": form
+        "form": form,
+        "upcoming_events": upcoming_events
     })
 
 @login_required

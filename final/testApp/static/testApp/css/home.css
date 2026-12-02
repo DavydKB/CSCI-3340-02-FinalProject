@@ -33,3 +33,8 @@ body {
 .form-control {
     padding: 10px;
 }
+
+.login-card input {
+    width: 100%;
+    box-sizing: border-box;
+}
