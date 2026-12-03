@@ -1,8 +1,9 @@
 from django.shortcuts import render,redirect,get_object_or_404
 from django.utils import timezone
-from django.db.models import Q
-from .models import Club, Event, Post, PostMedia, Comment, CommentMedia
-from django.contrib.auth import login
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.db.models import Q, Count, Max, F
+from .models import Club, Event, Post, PostMedia, Comment, CommentMedia, Conversation, Message
+from django.contrib.auth import login, get_user_model
 from django.contrib.auth.decorators import login_required #Need to login to see page.
 from .forms import *
 from django.http import JsonResponse
@@ -11,7 +12,7 @@ def home(request):
     if request.user.is_authenticated:
         return redirect("feed")
     form = CustomLoginForm()
-    return render(request, "testApp/home.html", {"form": form})
+    return render(request, "testApp/login/home.html", {"form": form})
 
 def register(request):
     if request.method == 'POST':
@@ -24,7 +25,7 @@ def register(request):
     else:
         form = CustomRegisterForm()
         
-    return render(request, "testApp/register.html", {"form": form})
+    return render(request, "testApp/login/register.html", {"form": form})
 
 @login_required
 def feed(request):
@@ -48,6 +49,11 @@ def feed(request):
                     file=media_file,
                     media_type=media_type
                 )
+
+            next_url = request.POST.get("next")
+
+            if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                return redirect(next_url)
 
             return redirect("feed")
     else:
@@ -141,6 +147,128 @@ def like_comment(request, comment_id):
             "liked": liked,
             "like_count": comment.likes.count()
         })
+
+@login_required
+def inbox(request):
+    conversations = request.user.conversations.annotate(
+        latest_message_time=Max("messages__date_sent")
+    ).prefetch_related(
+        "participants"
+    ).order_by(
+        F("latest_message_time").desc(nulls_last=True),
+        "-date_created"
+    )
+
+    return render(request, "testApp/chat/inbox.html", {
+        "conversations": conversations
+    })
+
+
+@login_required
+def chat_detail(request, conversation_id):
+    conversation = get_object_or_404(
+        Conversation,
+        id=conversation_id,
+        participants=request.user
+    )
+
+    if request.method == "POST":
+        body = request.POST.get("body", "").strip()
+        uploaded_file = request.FILES.get("file")
+
+        if body or uploaded_file:
+            Message.objects.create(
+                conversation=conversation,
+                sender=request.user,
+                body=body,
+                file=uploaded_file
+            )
+
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({"success": True})
+
+        return redirect("chat_detail", conversation_id=conversation.id)
+
+    messages = conversation.messages.select_related("sender").all()
+
+    conversations = request.user.conversations.annotate(
+        latest_message_time=Max("messages__date_sent")
+    ).prefetch_related(
+        "participants"
+    ).order_by(
+        F("latest_message_time").desc(nulls_last=True),
+        "-date_created"
+    )
+
+    return render(request, "testApp/chat/chat_detail.html", {
+        "conversation": conversation,
+        "messages": messages,
+        "conversations": conversations
+    })
+
+@login_required
+def get_messages(request, conversation_id):
+    conversation = get_object_or_404(
+        Conversation,
+        id=conversation_id,
+        participants=request.user
+    )
+
+    messages = conversation.messages.select_related("sender").all()
+
+    data = []
+
+    for message in messages:
+        data.append({
+            "sender": message.sender.username,
+            "body": message.body,
+            "date_sent": message.date_sent.strftime("%b %d, %Y - %I:%M %p"),
+            "file_url": message.file.url if message.file else None,
+            "is_sender": message.sender == request.user,
+            "id": message.id,
+        })
+
+    return JsonResponse({
+        "messages": data,
+        "latest_message": {
+            "body": messages.last().body or "Attachment",
+            "date_sent": messages.last().date_sent.strftime("%b %d, %Y - %I:%M %p")
+        } if messages.exists() else None
+    })
+
+@login_required
+def new_chat(request):
+    if request.method == "POST":
+        username = request.POST.get("username", "").strip()
+        recipient = get_user_model().objects.filter(username=username).first()
+
+        if not recipient:
+            return JsonResponse({"error": "User not found."}, status=400)
+
+        if recipient == request.user:
+            return JsonResponse({"error": "You cannot start a conversation with yourself."}, status=400)
+
+        conversation = Conversation.objects.annotate(
+            participant_count=Count("participants")
+        ).filter(
+            participants=request.user
+        ).filter(
+            participants=recipient
+        ).filter(
+            participant_count=2
+        ).first()
+
+        if not conversation:
+            conversation = Conversation.objects.create()
+            conversation.participants.add(request.user, recipient)
+
+        return JsonResponse({
+            "success": True,
+            "conversation_id": conversation.id,
+            "url": f"/messages/{conversation.id}/"
+        })
+
+    return render(request, "testApp/chat/new_chat.html")
     
 @login_required
 def profile(request):

@@ -1,0 +1,73 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Message - UniTalk</title>
+    <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/chat.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <a href="{% url 'feed' %}">
+                <img src="{% static 'testApp/images/logo_small.png' %}" alt="Site Logo">
+            </a>
+        </div>
+        <nav>
+            <a href="{% url 'home' %}">
+                <i class="fa-solid fa-house"></i>
+                Home
+            </a>
+            <a href="#">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Search
+            </a>
+            <a href="{% url 'inbox' %}">
+                <i class="fa-regular fa-comment"></i>
+                Chat
+            </a>
+            <a href="{% url 'event_page' %}">
+                <i class="fa-regular fa-calendar"></i>
+                Events
+            </a>
+            <a href="{% url 'club_search' %}">
+                <i class="fa-solid fa-users"></i>
+                Clubs
+            </a>
+            <a href="{% url 'profile_page' %}">
+                <i class="fa-solid fa-user"></i>
+                <span>Profile</span>
+            </a>
+            <a href="#">
+                <i class="fa-solid fa-gear"></i>
+                Settings
+            </a>
+        </nav>
+
+        <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Logout</button>
+        </form>
+    </aside>
+
+    <main class="chat-container">
+        <a href="{% url 'inbox' %}">Back to Messages</a>
+
+        <h2>New Message</h2>
+
+        {% if error %}
+            <p>{{ error }}</p>
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <input type="text" name="username" placeholder="Enter username" required>
+            <button type="submit">Start Conversation</button>
+        </form>
+    </main>
+</body>
+</html>

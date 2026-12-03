@@ -1,0 +1,106 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages - UniTalk</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/chat.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <a href="{% url 'feed' %}">
+                <img src="{% static 'testApp/images/logo_small.png' %}" alt="Site Logo">
+            </a>
+        </div>
+
+        <nav>
+            <a href="{% url 'home' %}">
+                <i class="fa-solid fa-house"></i>
+                Home
+            </a>
+            <a href="#">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Search
+            </a>
+            <a href="{% url 'inbox' %}">
+                <i class="fa-regular fa-comment"></i>
+                Chat
+            </a>
+            <a href="{% url 'event_page' %}">
+                <i class="fa-regular fa-calendar"></i>
+                Events
+            </a>
+            <a href="{% url 'club_search' %}">
+                <i class="fa-solid fa-users"></i>
+                Clubs
+            </a>
+            <a href="{% url 'profile_page' %}">
+                <i class="fa-solid fa-user"></i>
+                <span>Profile</span>
+            </a>
+            <a href="#">
+                <i class="fa-solid fa-gear"></i>
+                Settings
+            </a>
+        </nav>
+
+        <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Logout</button>
+        </form>
+    </aside>
+    <main class="chat-layout">
+        <section class="chat-list-panel">
+            <div class="chat-list-header">
+                <h2>Messages</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="new-chat-button">
+                    New Message
+                </button>
+            </div>
+            <form id="new-chat-form" data-url="{% url 'new_chat' %}" hidden>
+                {% csrf_token %}
+                <div class="input-group mb-3">
+                    <input type="text" name="username" class="form-control" placeholder="Enter username" required>
+                    <button type="submit" class="btn btn-primary">Start</button>
+                </div>
+                <p id="new-chat-error" class="text-danger"></p>
+            </form>
+
+            <div class="list-group">
+                {% for conversation in conversations %}
+                    <a href="{% url 'chat_detail' conversation.id %}" class="list-group-item list-group-item-action">
+                        {% for participant in conversation.participants.all %}
+                            {% if participant != request.user %}
+                                <strong>{{ participant.username }}</strong>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% with latest_message=conversation.messages.last %}
+                            {% if latest_message %}
+                                <p class="mb-1">{{ latest_message.body|default:"Attachment" }}</p>
+                                <small class="text-muted">{{ latest_message.date_sent|date:"M d, Y - g:i A" }}</small>
+                            {% else %}
+                                <p class="mb-1">No messages yet.</p>
+                            {% endif %}
+                        {% endwith %}
+                    </a>
+                {% empty %}
+                    <p class="text-muted p-3">No conversations yet.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="chat-window-panel chat-placeholder">
+            <h4>Select a conversation</h4>
+            <p class="text-muted">Choose a chat to start messaging.</p>
+        </section>
+    </main>
+    <script src="{% static 'testApp/js/chat.js' %}"></script>
+</body>
+</html>
