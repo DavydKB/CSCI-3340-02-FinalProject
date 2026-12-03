@@ -1,0 +1,36 @@
+<div id="post-overlay" hidden>
+    <div class="post-composer">
+        <button type="button" class="close-button" id="close-post">
+            &times;
+        </button>
+
+        <form method="POST" action="{% url 'feed' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <div class="post-title">
+                <label for="{{ post_form.title.id_for_label }}">Title</label>
+                {{ post_form.title }}
+                <small id="title-counter">0/100 characters</small>
+            </div>
+
+            <div class="post-body">
+                {{ post_form.body }}
+                <small id="body-counter">0/500 characters</small>
+            </div>
+
+            <div class="post-form-bottom">
+                <div class="media-upload">
+                    <label for="media" class="media-button">
+                        <i class="fa-solid fa-folder"></i>
+                    </label>
+
+                    <input type="file" name="media" id="media" accept="image/*,video/*" multiple>
+
+                    <span id="selected-files">No files selected</span>
+                </div>
+
+                <button type="submit">Post</button>
+            </div>
+        </form>
+    </div>
+</div>

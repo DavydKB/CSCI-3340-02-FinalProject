@@ -10,95 +10,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
-    <aside class="sidebar">
-        <div class="logo">
-            <a href="{% url 'feed' %}">
-                <img src="{% static 'testApp/images/logo_small.png' %}" alt="Site Logo">
-            </a>
-        </div>
-
-        <nav>
-            <a href="{% url 'home' %}">
-                <i class="fa-solid fa-house"></i>
-                Home
-            </a>
-            <a href="#">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                Search
-            </a>
-            <a href="#">
-                <i class="fa-regular fa-comment"></i>
-                Chat
-            </a>
-            <a href="{% url 'event_page' %}">
-                <i class="fa-regular fa-calendar"></i>
-                Events
-            </a>
-            <a href="{% url 'club_search' %}">
-                <i class="fa-solid fa-users"></i>
-                Clubs
-            </a>
-            <a href="{% url 'profile_page' %}">
-                <i class="fa-solid fa-user"></i>
-                <span>Profile</span>
-            </a>
-            <a href="#">
-                <i class="fa-solid fa-gear"></i>
-                Settings
-            </a>
-        </nav>
-
-        <button type="button" class="post-button" onclick="document.getElementById('post-dialog').showModal()">
-            Post
-        </button>
-
-        <form method="POST" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button type="submit">Logout</button>
-        </form>
-    </aside>
-
+    {% include "testApp/partials/sidebar.html" %}
+    {% include "testApp/partials/post_modal.html" %}
     <main class="feed-container">
-        <dialog id="post-dialog">
-            <button type="button" class="close-button" onclick="document.getElementById('post-dialog').close()">
-                &times;
-            </button>
-
-            <form method="POST" enctype="multipart/form-data">
-                {% csrf_token %}
-
-                <div class="post-title">
-                    <label for="{{ form.title.id_for_label }}">Title</label>
-                    {{ form.title }}
-                    <small id="title-counter">0/100 characters</small>
-                </div>
-
-                <div class="post-body">
-                    {{ form.body }}
-                    <small id="body-counter">0/500 characters</small>
-                </div>
-
-            <div class="post-form-bottom">
-                <div class="media-upload">
-                    <label for="media" class="media-button">
-                        <i class="fa-solid fa-folder"></i>
-                    </label>
-
-                    <input
-                        type="file"
-                        name="media"
-                        id="media"
-                        accept="image/*,video/*"
-                        multiple
-                    >
-
-                        <span id="selected-files">No files selected</span>
-                    </div>
-
-                    <button type="submit">Post</button>
-                </div>
-            </form>
-        </dialog>
 
         <div class="feed-layout">
             <section class="posts feed-posts">
@@ -260,5 +174,6 @@
                 : "No files selected";
         });
     </script>
+    <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
 </body>
 </html>

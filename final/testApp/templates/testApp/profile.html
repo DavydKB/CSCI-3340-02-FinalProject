@@ -10,56 +10,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
-    <aside class="sidebar">
-        <div class="logo">
-            <a href="{% url 'feed' %}">
-                <img src="{% static 'testApp/images/logo_small.png' %}" alt="Site Logo">
-            </a>
-        </div>
-
-        <nav>
-            <a href="{% url 'feed' %}">
-                <i class="fa-solid fa-house"></i>
-                Home
-            </a>
-
-            <a href="#">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                Search
-            </a>
-
-            <a href="#">
-                <i class="fa-regular fa-comment"></i>
-                Chat
-            </a>
-
-            <a href="{% url 'event_page' %}">
-                <i class="fa-regular fa-calendar"></i>
-                Events
-            </a>
-
-            <a href="{% url 'club_search' %}">
-                <i class="fa-solid fa-users"></i>
-                Clubs
-            </a>
-
-            <a href="{% url 'profile_page' %}">
-                <i class="fa-solid fa-user"></i>
-                Profile
-            </a>
-
-            <a href="#">
-                <i class="fa-solid fa-gear"></i>
-                Settings
-            </a>
-        </nav>
-
-        <form method="POST" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button type="submit">Logout</button>
-        </form>
-    </aside>
-
+    {% include "testApp/partials/sidebar.html" %}
+    {% include "testApp/partials/post_modal.html" %}
     <main class="feed-container">
         <h1>My Profile</h1>
 
@@ -72,5 +24,6 @@
         <h2>My Posts</h2>
         <p>No posts yet.</p>
     </main>
+    <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
 </body>
 </html>

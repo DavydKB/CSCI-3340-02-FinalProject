@@ -11,53 +11,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
-    <aside class="sidebar">
-        <div class="logo">
-            <a href="{% url 'feed' %}" aria-label="Go to feed">
-                <img src="{% static 'testApp/images/logo_small.png' %}" alt="Campus Social logo">
-            </a>
-        </div>
-
-        <nav aria-label="Main navigation">
-            <a href="{% url 'feed' %}">
-                <i class="fa-solid fa-house" aria-hidden="true"></i>
-                Home
-            </a>
-            <a href="#">
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                Search
-            </a>
-            <a href="#">
-                <i class="fa-regular fa-comment" aria-hidden="true"></i>
-                Chat
-            </a>
-            <a href="{% url 'event_page' %}" aria-current="page">
-                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-                Events
-            </a>
-            <a href="{% url 'club_search' %}">
-                <i class="fa-solid fa-users" aria-hidden="true"></i>
-                Clubs
-            </a>
-            <a href="{% url 'profile_page' %}">
-                <i class="fa-solid fa-user" aria-hidden="true"></i>
-                <span>Profile</span>
-            </a>
-            <a href="#">
-                <i class="fa-solid fa-gear" aria-hidden="true"></i>
-                Settings
-            </a>
-        </nav>
-
-        <button type="button" class="post-button" onclick="document.getElementById('event-dialog').showModal()">
-            New Event
-        </button>
-
-        <form method="POST" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button type="submit">Logout</button>
-        </form>
-    </aside>
+    {% include "testApp/partials/sidebar.html" %}
+    {% include "testApp/partials/post_modal.html" %}
 
     <main class="events-container" id="main-content">
         <div class="events-heading">
@@ -169,5 +124,6 @@
             <button type="submit" class="submit-event-button">Create event</button>
         </form>
     </dialog>
+    <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
 </body>
 </html>

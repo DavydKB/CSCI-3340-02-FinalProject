@@ -100,6 +100,37 @@ class CommentMedia(models.Model):
     def __str__(self):
         return f"{self.media_type} for {self.comment}"
 
+
+class Conversation(models.Model):
+    participants = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        related_name="conversations"
+    )
+    date_created = models.DateTimeField(auto_now_add=True)
+
+class Message(models.Model):
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.CASCADE,
+        related_name="messages"
+    )
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="sent_messages"
+    )
+    file = models.FileField(
+        upload_to="chat_files/",
+        null=True,
+        blank=True
+    )
+    body = models.TextField()
+    date_sent = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["date_sent"]
+
+
 class Profile (models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, 

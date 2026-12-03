@@ -1,0 +1,48 @@
+{% load static %}
+    <aside class="sidebar">
+        <div class="logo">
+            <a href="{% url 'feed' %}">
+                <img src="{% static 'testApp/images/logo_small.png' %}" alt="Site Logo">
+            </a>
+        </div>
+
+        <nav>
+            <a href="{% url 'home' %}">
+                <i class="fa-solid fa-house"></i>
+                Home
+            </a>
+            <a href="#">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Search
+            </a>
+            <a href="{% url 'inbox' %}">
+                <i class="fa-regular fa-comment"></i>
+                Chat
+            </a>
+            <a href="{% url 'event_page' %}">
+                <i class="fa-regular fa-calendar"></i>
+                Events
+            </a>
+            <a href="{% url 'club_search' %}">
+                <i class="fa-solid fa-users"></i>
+                Clubs
+            </a>
+            <a href="{% url 'profile_page' %}">
+                <i class="fa-solid fa-user"></i>
+                <span>Profile</span>
+            </a>
+            <a href="#">
+                <i class="fa-solid fa-gear"></i>
+                Settings
+            </a>
+        </nav>
+
+        <button type="button" class="post-button" id="open-post">
+            Post
+        </button>
+
+        <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Logout</button>
+        </form>
+    </aside>
