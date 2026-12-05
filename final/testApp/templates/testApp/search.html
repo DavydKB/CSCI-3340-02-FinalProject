@@ -1,0 +1,184 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search</title>
+    <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/search.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "testApp/partials/sidebar.html" %}
+    {% include "testApp/partials/post_modal.html" %}
+
+    <main class="search-container" id="main-content">
+        <p class="search-eyebrow">Explore your campus</p>
+        <h1>Search</h1>
+
+        <form class="global-search-form" method="GET" action="{% url 'search' %}" role="search">
+            <label for="global-search-input">Search posts, people, clubs, and events</label>
+            <div class="global-search-input-wrap">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input
+                    id="global-search-input"
+                    type="search"
+                    name="q"
+                    value="{{ query }}"
+                    placeholder="Try a name, topic, or event…"
+                    autocomplete="off"
+                >
+                <input type="hidden" name="type" value="{{ active_type }}">
+                <button type="submit">Search</button>
+            </div>
+        </form>
+
+        <nav class="search-tabs" aria-label="Search categories">
+            {% for type_key, type_label in search_types.items %}
+                <a
+                    class="search-tab {% if active_type == type_key %}active{% endif %}"
+                    href="{% url 'search' %}?q={{ query|urlencode }}&type={{ type_key }}"
+                    {% if active_type == type_key %}aria-current="page"{% endif %}
+                >{{ type_label }}</a>
+            {% endfor %}
+        </nav>
+
+        {% if not query %}
+            <div class="search-empty">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <h2>Find something new</h2>
+                <p>Search across posts, users, clubs, and active events.</p>
+            </div>
+        {% elif not counts.all %}
+            <div class="search-empty">
+                <i class="fa-regular fa-face-meh" aria-hidden="true"></i>
+                <h2>No results found</h2>
+                <p>Try a different name or search term.</p>
+            </div>
+        {% else %}
+            <div class="search-results">
+                {% if active_type == "all" or active_type == "posts" %}
+                    {% if posts or active_type == "posts" %}
+                        <section class="search-section" aria-label="Post results">
+                            <h2>Posts <span>{{ counts.posts }}</span></h2>
+                            <div class="search-result-list">
+                                {% for post in posts %}
+                                    <article class="search-result-card">
+                                        <div class="search-result-heading">
+                                            <h3><a href="{% url 'post_detail' post.id %}">{{ post.title }}</a></h3>
+                                            <span>Post</span>
+                                        </div>
+                                        <p>{{ post.body|truncatewords:30 }}</p>
+                                        <small>
+                                            Posted by
+                                            <a href="{% url 'user_detail' post.author.id %}">@{{ post.author.username }}</a>
+                                            · {{ post.date_created|date:"M j, Y" }}
+                                        </small>
+                                    </article>
+                                {% empty %}
+                                    <p class="search-no-category-results">No posts matched this search.</p>
+                                {% endfor %}
+                            </div>
+                        </section>
+                    {% endif %}
+                {% endif %}
+
+                {% if active_type == "all" or active_type == "users" %}
+                    {% if users or active_type == "users" %}
+                        <section class="search-section" aria-label="User results">
+                            <h2>People <span>{{ counts.users }}</span></h2>
+                            <div class="search-result-list">
+                                {% for result_user in users %}
+                                    <article class="search-result-card search-user-card">
+                                        <div class="search-user-avatar" aria-hidden="true">
+                                            {% if result_user.profile.name %}
+                                                {{ result_user.profile.name|slice:":1"|upper }}
+                                            {% else %}
+                                                {{ result_user.username|slice:":1"|upper }}
+                                            {% endif %}
+                                        </div>
+                                        <div>
+                                            <div class="search-result-heading">
+                                                <h3><a href="{% url 'user_detail' result_user.id %}">
+                                                    {% if result_user.profile.name %}{{ result_user.profile.name }}{% else %}{{ result_user.username }}{% endif %}
+                                                </a></h3>
+                                                <span>User</span>
+                                            </div>
+                                            <p class="search-user-handle">@{{ result_user.username }}</p>
+                                            {% if result_user.profile.bio %}
+                                                <p>{{ result_user.profile.bio|truncatewords:24 }}</p>
+                                            {% endif %}
+                                        </div>
+                                    </article>
+                                {% empty %}
+                                    <p class="search-no-category-results">No users matched this search.</p>
+                                {% endfor %}
+                            </div>
+                        </section>
+                    {% endif %}
+                {% endif %}
+
+                {% if active_type == "all" or active_type == "clubs" %}
+                    {% if clubs or active_type == "clubs" %}
+                        <section class="search-section" aria-label="Club results">
+                            <h2>Clubs <span>{{ counts.clubs }}</span></h2>
+                            <div class="search-result-list">
+                                {% for club in clubs %}
+                                    <article class="search-result-card">
+                                        <div class="search-result-heading">
+                                            <h3><a href="{% url 'club_detail' club.id %}">{{ club.name }}</a></h3>
+                                            <span>Club</span>
+                                        </div>
+                                        {% if club.description %}
+                                            <p>{{ club.description|truncatewords:30 }}</p>
+                                        {% else %}
+                                            <p class="search-muted">No description yet.</p>
+                                        {% endif %}
+                                        <a class="search-result-link" href="{% url 'club_detail' club.id %}">View club</a>
+                                    </article>
+                                {% empty %}
+                                    <p class="search-no-category-results">No clubs matched this search.</p>
+                                {% endfor %}
+                            </div>
+                        </section>
+                    {% endif %}
+                {% endif %}
+
+                {% if active_type == "all" or active_type == "events" %}
+                    {% if events or active_type == "events" %}
+                        <section class="search-section" aria-label="Event results">
+                            <h2>Events <span>{{ counts.events }}</span></h2>
+                            <div class="search-result-list">
+                                {% for event in events %}
+                                    <article class="search-result-card">
+                                        <div class="search-result-heading">
+                                            <h3><a href="{% url 'event_detail' event.id %}">{{ event.name }}</a></h3>
+                                            <span>Event</span>
+                                        </div>
+                                        {% if event.start_time %}
+                                            <p class="search-muted">
+                                                {{ event.start_time|date:"M j, Y · g:i A" }} – {{ event.end_time|date:"M j, Y · g:i A" }}
+                                            </p>
+                                        {% else %}
+                                            <p class="search-muted">Date and time not available.</p>
+                                        {% endif %}
+                                        {% if event.description %}
+                                            <p>{{ event.description|truncatewords:30 }}</p>
+                                        {% endif %}
+                                        <a class="search-result-link" href="{% url 'event_detail' event.id %}">View event</a>
+                                    </article>
+                                {% empty %}
+                                    <p class="search-no-category-results">No active events matched this search.</p>
+                                {% endfor %}
+                            </div>
+                        </section>
+                    {% endif %}
+                {% endif %}
+            </div>
+        {% endif %}
+    </main>
+    <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
+</body>
+</html>

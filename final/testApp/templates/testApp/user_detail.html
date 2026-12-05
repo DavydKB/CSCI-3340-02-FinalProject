@@ -1,0 +1,57 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ profile_user.username }} | Profile</title>
+    <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/search.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "testApp/partials/sidebar.html" %}
+    {% include "testApp/partials/post_modal.html" %}
+
+    <main class="search-container user-profile-container" id="main-content">
+        <a class="search-back-link" href="{% url 'search' %}">&larr; Back to search</a>
+        <section class="search-result-card user-profile-card">
+            <div class="search-user-avatar" aria-hidden="true">
+                {% if profile_user.profile.name %}
+                    {{ profile_user.profile.name|slice:":1"|upper }}
+                {% else %}
+                    {{ profile_user.username|slice:":1"|upper }}
+                {% endif %}
+            </div>
+            <div>
+                <h1>{% if profile_user.profile.name %}{{ profile_user.profile.name }}{% else %}{{ profile_user.username }}{% endif %}</h1>
+                <p class="search-user-handle">@{{ profile_user.username }}</p>
+                {% if profile_user.profile.bio %}
+                    <p>{{ profile_user.profile.bio }}</p>
+                {% else %}
+                    <p class="search-muted">No bio yet.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="search-section user-posts-section" aria-label="User posts">
+            <h2>Posts</h2>
+            <div class="search-result-list">
+                {% for post in posts %}
+                    <article class="search-result-card">
+                        <div class="search-result-heading">
+                            <h3><a href="{% url 'post_detail' post.id %}">{{ post.title }}</a></h3>
+                            <small>{{ post.date_created|date:"M j, Y" }}</small>
+                        </div>
+                        <p>{{ post.body|truncatewords:30 }}</p>
+                    </article>
+                {% empty %}
+                    <p class="search-no-category-results">This user has not posted yet.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+    <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
+</body>
+</html>

@@ -281,6 +281,77 @@ def profile(request):
     return render(request, "testApp/profile.html")
 
 @login_required
+def search(request):
+    _delete_expired_events()
+
+    query = request.GET.get("q", "").strip()
+    active_type = request.GET.get("type", "all")
+    search_types = {
+        "all": "All",
+        "posts": "Posts",
+        "users": "Users",
+        "clubs": "Clubs",
+        "events": "Events",
+    }
+    if active_type not in search_types:
+        active_type = "all"
+
+    posts = Post.objects.none()
+    users = get_user_model().objects.none()
+    clubs = Club.objects.none()
+    events = Event.objects.none()
+
+    if query:
+        posts = Post.objects.filter(
+            Q(title__icontains=query)
+            | Q(body__icontains=query)
+            | Q(author__username__icontains=query)
+            | Q(author__profile__name__icontains=query)
+        ).select_related("author").order_by("-date_created")
+        users = get_user_model().objects.filter(
+            Q(username__icontains=query)
+            | Q(profile__name__icontains=query)
+            | Q(profile__bio__icontains=query)
+        ).select_related("profile").order_by("username")
+        clubs = Club.objects.filter(
+            Q(name__icontains=query) | Q(description__icontains=query)
+        ).order_by("name")
+        events = Event.objects.filter(
+            Q(name__icontains=query) | Q(description__icontains=query),
+            end_time__gt=timezone.now(),
+        ).order_by("start_time")
+
+    counts = {
+        "posts": posts.count(),
+        "users": users.count(),
+        "clubs": clubs.count(),
+        "events": events.count(),
+    }
+    counts["all"] = sum(counts.values())
+
+    return render(request, "testApp/search.html", {
+        "query": query,
+        "active_type": active_type,
+        "search_types": search_types,
+        "counts": counts,
+        "posts": posts,
+        "users": users,
+        "clubs": clubs,
+        "events": events,
+    })
+
+@login_required
+def user_detail(request, user_id):
+    user = get_object_or_404(
+        get_user_model().objects.select_related("profile"),
+        id=user_id,
+    )
+    return render(request, "testApp/user_detail.html", {
+        "profile_user": user,
+        "posts": user.posts.order_by("-date_created"),
+    })
+
+@login_required
 def events(request):
     _delete_expired_events()
 

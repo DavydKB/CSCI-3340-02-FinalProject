@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Club, Event
+from .models import Club, Event, Post, Profile
 
 
 class EventPageTests(TestCase):
@@ -249,3 +249,75 @@ class ClubPageTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertIn(member, club.members.all())
+
+
+class GlobalSearchTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.viewer = user_model.objects.create_user(
+            username="searchviewer",
+            password="test-password",
+        )
+        self.result_user = user_model.objects.create_user(
+            username="campus_student",
+            password="test-password",
+        )
+        Profile.objects.create(
+            user=self.result_user,
+            name="Campus Eagle",
+            bio="Interested in campus science",
+        )
+        self.post = Post.objects.create(
+            author=self.result_user,
+            title="Campus Festival",
+            body="A guide to the spring festival",
+        )
+        self.club = Club.objects.create(
+            name="Campus Chess Club",
+            description="Play chess with classmates",
+        )
+        start_time = timezone.now() + timedelta(days=1)
+        self.event = Event.objects.create(
+            name="Campus Mixer",
+            description="Meet other students",
+            start_time=start_time,
+            end_time=start_time + timedelta(hours=2),
+        )
+        self.client.force_login(self.viewer)
+
+    def test_all_search_returns_posts_people_clubs_and_active_events(self):
+        response = self.client.get(reverse("search"), {"q": "campus"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.post.title)
+        self.assertContains(response, "Campus Eagle")
+        self.assertContains(response, self.club.name)
+        self.assertContains(response, self.event.name)
+        self.assertContains(response, reverse("post_detail", args=[self.post.id]))
+        self.assertContains(response, reverse("user_detail", args=[self.result_user.id]))
+        self.assertContains(response, reverse("club_detail", args=[self.club.id]))
+        self.assertContains(response, reverse("event_detail", args=[self.event.id]))
+
+    def test_search_tabs_filter_results_and_user_profiles_are_searchable(self):
+        response = self.client.get(
+            reverse("search"),
+            {"q": "campus", "type": "posts"},
+        )
+        self.assertContains(response, self.post.title)
+        self.assertNotContains(response, self.club.name)
+
+        response = self.client.get(
+            reverse("search"),
+            {"q": "Eagle", "type": "users"},
+        )
+        self.assertContains(response, "Campus Eagle")
+        self.assertContains(response, "@campus_student")
+        self.assertNotContains(response, self.post.title)
+
+    def test_user_search_result_links_to_public_profile(self):
+        response = self.client.get(
+            reverse("user_detail", args=[self.result_user.id])
+        )
+
+        self.assertContains(response, "Campus Eagle")
+        self.assertContains(response, self.post.title)
