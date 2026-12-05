@@ -7,6 +7,7 @@ from django.contrib.auth import login, get_user_model
 from django.contrib.auth.decorators import login_required #Need to login to see page.
 from .forms import *
 from django.http import JsonResponse
+from django.views.decorators.http import require_POST
 
 def home(request):
     if request.user.is_authenticated:
@@ -316,7 +317,8 @@ def clubs(request):
     if request.method == "POST":
         form = ClubForm(request.POST)
         if form.is_valid():
-            form.save()
+            club = form.save()
+            club.members.add(request.user)
             return redirect("club_search")
     else:
         form = ClubForm()
@@ -334,6 +336,22 @@ def clubs(request):
         "form": form,
         "query": query,
     })
+
+@login_required
+def club_detail(request, club_id):
+    club = get_object_or_404(Club, id=club_id)
+    return render(request, "testApp/club_detail.html", {
+        "club": club,
+        "is_member": club.members.filter(id=request.user.id).exists(),
+        "member_count": club.members.count(),
+    })
+
+@login_required
+@require_POST
+def join_club(request, club_id):
+    club = get_object_or_404(Club, id=club_id)
+    club.members.add(request.user)
+    return redirect("club_detail", club_id=club.id)
 
 @login_required
 def post_detail(request, post_id):

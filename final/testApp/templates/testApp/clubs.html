@@ -12,7 +12,7 @@
 </head>
 <body>
     {% include "testApp/partials/sidebar.html" %}
-    {% include "testApp/partials/post_modal.h
+    {% include "testApp/partials/post_modal.html" %}
 
     <main class="clubs-container" id="main-content">
         <div class="clubs-heading">
@@ -49,12 +49,13 @@
                         {{ club.name|slice:":1"|upper }}
                     </div>
                     <div class="club-details">
-                        <h2>{{ club.name }}</h2>
+                        <h2><a href="{% url 'club_detail' club.id %}">{{ club.name }}</a></h2>
                         {% if club.description %}
                             <p>{{ club.description }}</p>
                         {% else %}
                             <p class="club-no-description">No description yet.</p>
                         {% endif %}
+                        <a class="club-view-link" href="{% url 'club_detail' club.id %}">View club details</a>
                     </div>
                 </article>
             {% empty %}

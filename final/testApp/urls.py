@@ -11,6 +11,8 @@ urlpatterns = [
     path("profile/", views.profile, name = "profile_page"),
     path("events/", views.events, name = "event_page"),
     path("clubs/", views.clubs, name = "club_search"),
+    path("clubs/<int:club_id>/", views.club_detail, name="club_detail"),
+    path("clubs/<int:club_id>/join/", views.join_club, name="join_club"),
     path("login/", auth_views.LoginView.as_view(template_name = "testApp/login/home.html", authentication_form=CustomLoginForm), name = "login"),
     path("logout/", auth_views.LogoutView.as_view(), name = "logout"),
     path("register/", views.register, name = "register"),

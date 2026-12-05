@@ -138,6 +138,16 @@
     overflow-wrap: anywhere;
 }
 
+.club-details h2 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.club-details h2 a:hover,
+.club-view-link:hover {
+    text-decoration: underline;
+}
+
 .club-details p {
     margin: 0;
     color: #555;
@@ -148,6 +158,53 @@
 
 .club-no-description {
     font-style: italic;
+}
+
+.club-view-link {
+    display: inline-block;
+    margin-top: 12px;
+    color: #005494;
+    font-weight: 700;
+}
+
+.club-detail-card {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 20px;
+    max-width: 900px;
+    box-sizing: border-box;
+    margin: 20px auto 0;
+    padding: 28px;
+    border: 1px solid #dedede;
+    border-radius: 12px;
+    background: white;
+}
+
+.club-detail-card .club-avatar {
+    width: 88px;
+    height: 88px;
+}
+
+.club-detail-card h1 {
+    margin: 0 0 12px;
+    overflow-wrap: anywhere;
+}
+
+.club-member-count,
+.club-membership-status {
+    margin-top: 16px !important;
+    font-size: 14px;
+}
+
+.join-club-button {
+    margin-top: 14px;
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 24px;
+    background: #0066b3;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
 }
 
 .club-empty {
@@ -306,6 +363,17 @@ textarea:focus-visible {
 
     .club-grid {
         grid-template-columns: 1fr;
+    }
+
+    .club-detail-card {
+        grid-template-columns: 56px minmax(0, 1fr);
+        gap: 12px;
+        padding: 18px;
+    }
+
+    .club-detail-card .club-avatar {
+        width: 56px;
+        height: 56px;
     }
 }
 

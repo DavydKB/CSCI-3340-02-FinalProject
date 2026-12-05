@@ -154,6 +154,11 @@ class Event (models.Model):
 class Club (models.Model):
     name = models.CharField(max_length = 50)
     description = models.TextField(blank = True)
+    members = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        related_name="clubs",
+        blank=True,
+    )
 
     def __str__(self):
 	    return self.name

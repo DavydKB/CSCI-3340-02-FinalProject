@@ -1,0 +1,42 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ club.name }} | Clubs</title>
+    <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/clubs.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "testApp/partials/sidebar.html" %}
+    {% include "testApp/partials/post_modal.html" %}
+
+    <main class="clubs-container" id="main-content">
+        <a class="club-view-link" href="{% url 'club_search' %}">&larr; Back to clubs</a>
+        <section class="club-detail-card">
+            <div class="club-avatar" aria-hidden="true">{{ club.name|slice:":1"|upper }}</div>
+            <div class="club-details">
+                <h1>{{ club.name }}</h1>
+                {% if club.description %}
+                    <p>{{ club.description }}</p>
+                {% else %}
+                    <p class="club-no-description">No description yet.</p>
+                {% endif %}
+                <p class="club-member-count">{{ member_count }} member{{ member_count|pluralize }}</p>
+                {% if is_member %}
+                    <p class="club-membership-status" role="status">You are a member of this club.</p>
+                {% else %}
+                    <form method="POST" action="{% url 'join_club' club.id %}">
+                        {% csrf_token %}
+                        <button class="join-club-button" type="submit">Join club</button>
+                    </form>
+                {% endif %}
+            </div>
+        </section>
+    </main>
+    <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
+</body>
+</html>

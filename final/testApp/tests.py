@@ -68,6 +68,8 @@ class ClubPageTests(TestCase):
 
         self.assertRedirects(response, reverse("club_search"))
         self.assertTrue(Club.objects.filter(name="Chess Club").exists())
+        club = Club.objects.get(name="Chess Club")
+        self.assertIn(self.user, club.members.all())
 
     def test_search_filters_clubs_by_name_or_description(self):
         Club.objects.create(name="Coding Club", description="Build apps")
@@ -81,3 +83,38 @@ class ClubPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Coding Club")
         self.assertNotContains(response, "Book Club")
+
+    def test_other_users_clubs_are_listed_and_have_detail_links(self):
+        creator = get_user_model().objects.create_user(
+            username="clubcreator",
+            password="test-password",
+        )
+        club = Club.objects.create(
+            name="Photography Club",
+            description="Take campus photos",
+        )
+        club.members.add(creator)
+
+        response = self.client.get(reverse("club_search"))
+
+        self.assertContains(response, "Photography Club")
+        self.assertContains(response, reverse("club_detail", args=[club.id]))
+
+    def test_user_can_view_and_join_another_clubs_details(self):
+        club = Club.objects.create(
+            name="Robotics Club",
+            description="Build robots together",
+        )
+
+        detail_url = reverse("club_detail", args=[club.id])
+        response = self.client.get(detail_url)
+
+        self.assertContains(response, "Build robots together")
+        self.assertContains(response, "Join club")
+        self.assertNotIn(self.user, club.members.all())
+
+        response = self.client.post(reverse("join_club", args=[club.id]))
+
+        self.assertRedirects(response, detail_url)
+        self.assertIn(self.user, club.members.all())
+        self.assertContains(self.client.get(detail_url), "You are a member of this club.")
