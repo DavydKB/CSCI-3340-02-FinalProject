@@ -46,11 +46,9 @@
                 <legend>Show</legend>
                 <div>
                     <input type="radio" id="status-upcoming" name="status" value="upcoming" {% if status == "upcoming" %}checked{% endif %}>
-                    <label for="status-upcoming">Upcoming</label>
+                    <label for="status-upcoming">Active</label>
                     <input type="radio" id="status-all" name="status" value="all" {% if status == "all" %}checked{% endif %}>
-                    <label for="status-all">All</label>
-                    <input type="radio" id="status-past" name="status" value="past" {% if status == "past" %}checked{% endif %}>
-                    <label for="status-past">Past</label>
+                    <label for="status-all">All active</label>
                 </div>
             </fieldset>
 
@@ -72,7 +70,7 @@
                     {% endif %}
 
                     <div class="event-details">
-                        <h2>{{ event.name }}</h2>
+                        <h2><a href="{% url 'event_detail' event.id %}">{{ event.name }}</a></h2>
                         {% if event.start_time %}
                             <p class="event-time">
                                 <i class="fa-regular fa-clock" aria-hidden="true"></i>
@@ -84,6 +82,7 @@
                         {% if event.description %}
                             <p class="event-description">{{ event.description }}</p>
                         {% endif %}
+                        <a class="event-view-link" href="{% url 'event_detail' event.id %}">View event details</a>
                     </div>
                 </article>
             {% empty %}

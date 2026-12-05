@@ -199,6 +199,23 @@ textarea:focus-visible {
     overflow-wrap: anywhere;
 }
 
+.event-details h2 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.event-details h2 a:hover,
+.event-view-link:hover {
+    text-decoration: underline;
+}
+
+.event-view-link {
+    display: inline-block;
+    margin-top: 12px;
+    color: #005494;
+    font-weight: 700;
+}
+
 .event-time {
     margin: 0 0 12px;
     color: #555;
@@ -232,6 +249,56 @@ textarea:focus-visible {
 
 .event-empty p {
     margin: 0;
+}
+
+.event-detail-card {
+    max-width: 900px;
+    box-sizing: border-box;
+    margin: 20px auto 0;
+    padding: 28px;
+    border: 1px solid #dedede;
+    border-radius: 12px;
+    background: white;
+}
+
+.event-detail-card h1 {
+    margin: 0 0 12px;
+    overflow-wrap: anywhere;
+}
+
+.event-participant-count,
+.event-membership-status {
+    margin-top: 16px;
+    color: #555;
+    font-size: 14px;
+}
+
+.join-event-button,
+.leave-event-button,
+.delete-event-button {
+    margin: 8px 8px 0 0;
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 24px;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.join-event-button {
+    background: #0066b3;
+}
+
+.leave-event-button {
+    background: #555;
+}
+
+.delete-event-button {
+    background: #b42318;
+}
+
+.event-no-description {
+    font-style: italic;
 }
 
 .event-dialog {
@@ -399,6 +466,10 @@ textarea:focus-visible {
         grid-template-columns: 64px minmax(0, 1fr);
         gap: 14px;
         padding: 14px;
+    }
+
+    .event-detail-card {
+        padding: 18px;
     }
 
     .event-date {

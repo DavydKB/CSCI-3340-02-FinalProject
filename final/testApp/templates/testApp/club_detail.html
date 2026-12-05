@@ -28,12 +28,35 @@
                 <p class="club-member-count">{{ member_count }} member{{ member_count|pluralize }}</p>
                 {% if is_member %}
                     <p class="club-membership-status" role="status">You are a member of this club.</p>
+                    <form method="POST" action="{% url 'leave_club' club.id %}">
+                        {% csrf_token %}
+                        <button class="leave-club-button" type="submit">Leave club</button>
+                    </form>
                 {% else %}
                     <form method="POST" action="{% url 'join_club' club.id %}">
                         {% csrf_token %}
                         <button class="join-club-button" type="submit">Join club</button>
                     </form>
                 {% endif %}
+
+                <section class="club-members-list" aria-label="Club members">
+                    <h2>Members</h2>
+                    <ul>
+                        {% for member in members %}
+                            <li>
+                                <span>{{ member.get_username }}</span>
+                                {% if is_owner %}
+                                    <form method="POST" action="{% url 'remove_club_member' club.id member.id %}">
+                                        {% csrf_token %}
+                                        <button class="remove-club-member-button" type="submit">Remove</button>
+                                    </form>
+                                {% endif %}
+                            </li>
+                        {% empty %}
+                            <li>No members yet.</li>
+                        {% endfor %}
+                    </ul>
+                </section>
             </div>
         </section>
     </main>

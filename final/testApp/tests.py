@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -15,28 +17,54 @@ class EventPageTests(TestCase):
         self.client.force_login(self.user)
 
     def test_creates_event_and_redirects_to_event_page(self):
+        start_time = timezone.localtime(timezone.now() + timedelta(days=1))
+        end_time = start_time + timedelta(hours=2)
         response = self.client.post(
             reverse("event_page"),
             {
                 "name": "Spring Festival",
                 "description": "Campus lawn event",
-                "start_time": "2027-04-10T14:30",
+                "start_time": start_time.strftime("%Y-%m-%dT%H:%M"),
+                "end_time": end_time.strftime("%Y-%m-%dT%H:%M"),
             },
         )
 
         self.assertRedirects(response, reverse("event_page"))
-        self.assertTrue(Event.objects.filter(name="Spring Festival").exists())
+        event = Event.objects.get(name="Spring Festival")
+        self.assertEqual(event.created_by, self.user)
+        self.assertIn(self.user, event.participants.all())
+
+    def test_event_end_time_must_follow_start_time(self):
+        start_time = timezone.localtime(timezone.now() + timedelta(days=1))
+        end_time = start_time - timedelta(hours=1)
+
+        response = self.client.post(
+            reverse("event_page"),
+            {
+                "name": "Invalid Event",
+                "start_time": start_time.strftime("%Y-%m-%dT%H:%M"),
+                "end_time": end_time.strftime("%Y-%m-%dT%H:%M"),
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "The end time must be after the start time.")
+        self.assertFalse(Event.objects.filter(name="Invalid Event").exists())
 
     def test_search_filters_events_by_name_or_description(self):
+        start_time = timezone.now() + timedelta(hours=1)
+        end_time = start_time + timedelta(hours=2)
         Event.objects.create(
             name="Coding Workshop",
             description="Learn Django",
-            start_time=timezone.now(),
+            start_time=start_time,
+            end_time=end_time,
         )
         Event.objects.create(
             name="Career Fair",
             description="Meet local employers",
-            start_time=timezone.now(),
+            start_time=start_time,
+            end_time=end_time,
         )
 
         response = self.client.get(
@@ -47,6 +75,68 @@ class EventPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Coding Workshop")
         self.assertNotContains(response, "Career Fair")
+
+    def test_user_can_view_join_and_leave_an_active_event(self):
+        start_time = timezone.now() + timedelta(hours=1)
+        event = Event.objects.create(
+            name="Film Night",
+            description="Outdoor screening",
+            start_time=start_time,
+            end_time=start_time + timedelta(hours=2),
+        )
+        detail_url = reverse("event_detail", args=[event.id])
+
+        response = self.client.get(detail_url)
+        self.assertContains(response, "Outdoor screening")
+        self.assertContains(response, "Join event")
+        self.assertNotIn(self.user, event.participants.all())
+
+        response = self.client.post(reverse("join_event", args=[event.id]))
+        self.assertRedirects(response, detail_url)
+        self.assertIn(self.user, event.participants.all())
+
+        response = self.client.post(reverse("leave_event", args=[event.id]))
+        self.assertRedirects(response, detail_url)
+        self.assertNotIn(self.user, event.participants.all())
+
+    def test_only_event_creator_can_delete_and_expired_events_are_removed(self):
+        start_time = timezone.now() + timedelta(hours=1)
+        event = Event.objects.create(
+            name="Owned Event",
+            start_time=start_time,
+            end_time=start_time + timedelta(hours=1),
+            created_by=self.user,
+        )
+        other_user = get_user_model().objects.create_user(
+            username="eventother",
+            password="test-password",
+        )
+        self.client.force_login(other_user)
+        response = self.client.post(reverse("delete_event", args=[event.id]))
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(Event.objects.filter(id=event.id).exists())
+
+        expired_event = Event.objects.create(
+            name="Expired Event",
+            start_time=timezone.now() - timedelta(hours=2),
+            end_time=timezone.now() - timedelta(hours=1),
+        )
+        response = self.client.get(reverse("event_page"))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Event.objects.filter(id=expired_event.id).exists())
+        self.assertContains(response, "Owned Event")
+
+    def test_creator_can_delete_their_event(self):
+        start_time = timezone.now() + timedelta(hours=1)
+        event = Event.objects.create(
+            name="Creator Event",
+            start_time=start_time,
+            end_time=start_time + timedelta(hours=1),
+            created_by=self.user,
+        )
+        response = self.client.post(reverse("delete_event", args=[event.id]))
+        self.assertRedirects(response, reverse("event_page"))
+        self.assertFalse(Event.objects.filter(id=event.id).exists())
 
 
 class ClubPageTests(TestCase):
@@ -69,6 +159,7 @@ class ClubPageTests(TestCase):
         self.assertRedirects(response, reverse("club_search"))
         self.assertTrue(Club.objects.filter(name="Chess Club").exists())
         club = Club.objects.get(name="Chess Club")
+        self.assertEqual(club.created_by, self.user)
         self.assertIn(self.user, club.members.all())
 
     def test_search_filters_clubs_by_name_or_description(self):
@@ -118,3 +209,43 @@ class ClubPageTests(TestCase):
         self.assertRedirects(response, detail_url)
         self.assertIn(self.user, club.members.all())
         self.assertContains(self.client.get(detail_url), "You are a member of this club.")
+
+    def test_member_can_leave_club_and_owner_can_remove_another_member(self):
+        club = Club.objects.create(
+            name="Garden Club",
+            created_by=self.user,
+        )
+        other_user = get_user_model().objects.create_user(
+            username="clubmember",
+            password="test-password",
+        )
+        club.members.add(self.user, other_user)
+
+        response = self.client.post(reverse("leave_club", args=[club.id]))
+        self.assertRedirects(response, reverse("club_detail", args=[club.id]))
+        self.assertNotIn(self.user, club.members.all())
+
+        response = self.client.post(
+            reverse("remove_club_member", args=[club.id, other_user.id])
+        )
+        self.assertRedirects(response, reverse("club_detail", args=[club.id]))
+        self.assertNotIn(other_user, club.members.all())
+
+    def test_non_owner_cannot_remove_club_members(self):
+        owner = get_user_model().objects.create_user(
+            username="clubowner",
+            password="test-password",
+        )
+        member = get_user_model().objects.create_user(
+            username="clubmember2",
+            password="test-password",
+        )
+        club = Club.objects.create(name="Music Club", created_by=owner)
+        club.members.add(owner, member)
+
+        response = self.client.post(
+            reverse("remove_club_member", args=[club.id, member.id])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertIn(member, club.members.all())

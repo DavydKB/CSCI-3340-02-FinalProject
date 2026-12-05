@@ -207,6 +207,52 @@
     cursor: pointer;
 }
 
+.leave-club-button,
+.remove-club-member-button {
+    margin-top: 14px;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 24px;
+    background: #555;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.club-members-list {
+    margin-top: 24px;
+}
+
+.club-members-list h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+}
+
+.club-members-list ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.club-members-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid #eee;
+}
+
+.club-members-list li form {
+    margin: 0;
+}
+
+.remove-club-member-button {
+    margin: 0;
+    padding: 7px 12px;
+    background: #b42318;
+}
+
 .club-empty {
     grid-column: 1 / -1;
     padding: 56px 20px;

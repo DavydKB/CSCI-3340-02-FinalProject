@@ -147,6 +147,19 @@ class Event (models.Model):
     name = models.CharField(max_length = 50)    
     description = models.TextField(blank = True)
     start_time = models.DateTimeField(null=True, blank=True)
+    end_time = models.DateTimeField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_events",
+    )
+    participants = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        related_name="events",
+        blank=True,
+    )
 
     def __str__(self):
 	    return self.name
@@ -154,6 +167,13 @@ class Event (models.Model):
 class Club (models.Model):
     name = models.CharField(max_length = 50)
     description = models.TextField(blank = True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_clubs",
+    )
     members = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         related_name="clubs",

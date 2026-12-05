@@ -1,0 +1,57 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ event.name }} | Events</title>
+    <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/events.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "testApp/partials/sidebar.html" %}
+    {% include "testApp/partials/post_modal.html" %}
+
+    <main class="events-container" id="main-content">
+        <a class="event-view-link" href="{% url 'event_page' %}">&larr; Back to events</a>
+        <article class="event-detail-card">
+            <div class="event-details">
+                <h1>{{ event.name }}</h1>
+                <p class="event-time">
+                    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                    {{ event.start_time|date:"l, M j, Y · g:i A" }} – {{ event.end_time|date:"g:i A" }}
+                </p>
+                {% if event.description %}
+                    <p class="event-description">{{ event.description }}</p>
+                {% else %}
+                    <p class="event-description event-no-description">No description yet.</p>
+                {% endif %}
+                <p class="event-participant-count">{{ participant_count }} participant{{ participant_count|pluralize }}</p>
+
+                {% if is_participant %}
+                    <p class="event-membership-status" role="status">You are attending this event.</p>
+                    <form method="POST" action="{% url 'leave_event' event.id %}">
+                        {% csrf_token %}
+                        <button class="leave-event-button" type="submit">Leave event</button>
+                    </form>
+                {% else %}
+                    <form method="POST" action="{% url 'join_event' event.id %}">
+                        {% csrf_token %}
+                        <button class="join-event-button" type="submit">Join event</button>
+                    </form>
+                {% endif %}
+
+                {% if is_creator %}
+                    <form method="POST" action="{% url 'delete_event' event.id %}">
+                        {% csrf_token %}
+                        <button class="delete-event-button" type="submit">Delete event</button>
+                    </form>
+                {% endif %}
+            </div>
+        </article>
+    </main>
+    <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
+</body>
+</html>

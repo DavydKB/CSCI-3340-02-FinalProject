@@ -87,9 +87,24 @@ class PostForm(forms.ModelForm):
 
 
 class EventForm(forms.ModelForm):
+    start_time = forms.DateTimeField(
+        required=True,
+        widget=forms.DateTimeInput(
+            attrs={"type": "datetime-local"},
+            format="%Y-%m-%dT%H:%M",
+        ),
+    )
+    end_time = forms.DateTimeField(
+        required=True,
+        widget=forms.DateTimeInput(
+            attrs={"type": "datetime-local"},
+            format="%Y-%m-%dT%H:%M",
+        ),
+    )
+
     class Meta:
         model = Event
-        fields = ["name", "description", "start_time"]
+        fields = ["name", "description", "start_time", "end_time"]
         widgets = {
             "name": forms.TextInput(attrs={
                 "placeholder": "Event name",
@@ -99,11 +114,17 @@ class EventForm(forms.ModelForm):
                 "placeholder": "Add event details…",
                 "rows": 4,
             }),
-            "start_time": forms.DateTimeInput(
-                attrs={"type": "datetime-local"},
-                format="%Y-%m-%dT%H:%M",
-            ),
         }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start_time = cleaned_data.get("start_time")
+        end_time = cleaned_data.get("end_time")
+
+        if start_time and end_time and end_time <= start_time:
+            self.add_error("end_time", "The end time must be after the start time.")
+
+        return cleaned_data
 
 
 class ClubForm(forms.ModelForm):

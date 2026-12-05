@@ -28,8 +28,13 @@ def register(request):
         
     return render(request, "testApp/login/register.html", {"form": form})
 
+def _delete_expired_events():
+    Event.objects.filter(end_time__lte=timezone.now()).delete()
+
 @login_required
 def feed(request):
+    _delete_expired_events()
+
     if request.method == "POST":
         form = PostForm(request.POST)
         if form.is_valid():
@@ -62,7 +67,7 @@ def feed(request):
 
     posts = Post.objects.order_by("-date_created")
     upcoming_events = Event.objects.filter(
-        start_time__gte=timezone.now()
+        end_time__gt=timezone.now()
     ).order_by("start_time")[:5]
 
     return render(request, "testApp/feed.html", {
@@ -277,30 +282,30 @@ def profile(request):
 
 @login_required
 def events(request):
+    _delete_expired_events()
+
     if request.method == "POST":
         form = EventForm(request.POST)
         if form.is_valid():
-            form.save()
+            event = form.save(commit=False)
+            event.created_by = request.user
+            event.save()
+            event.participants.add(request.user)
             return redirect("event_page")
     else:
         form = EventForm()
 
     query = request.GET.get("q", "").strip()
     status = request.GET.get("status", "upcoming")
-    events = Event.objects.all()
+    events = Event.objects.filter(end_time__gt=timezone.now())
 
     if query:
         events = events.filter(
             Q(name__icontains=query) | Q(description__icontains=query)
         )
 
-    now = timezone.now()
     if status == "upcoming":
-        events = events.filter(
-            Q(start_time__gte=now) | Q(start_time__isnull=True)
-        ).order_by("start_time")
-    elif status == "past":
-        events = events.filter(start_time__lt=now).order_by("-start_time")
+        events = events.order_by("start_time")
     else:
         status = "all"
         events = events.order_by("-start_time")
@@ -313,11 +318,60 @@ def events(request):
     })
 
 @login_required
+def event_detail(request, event_id):
+    _delete_expired_events()
+    event = get_object_or_404(
+        Event,
+        id=event_id,
+        end_time__gt=timezone.now(),
+    )
+    return render(request, "testApp/event_detail.html", {
+        "event": event,
+        "is_participant": event.participants.filter(id=request.user.id).exists(),
+        "participant_count": event.participants.count(),
+        "is_creator": event.created_by_id == request.user.id,
+    })
+
+@login_required
+@require_POST
+def join_event(request, event_id):
+    _delete_expired_events()
+    event = get_object_or_404(
+        Event,
+        id=event_id,
+        end_time__gt=timezone.now(),
+    )
+    event.participants.add(request.user)
+    return redirect("event_detail", event_id=event.id)
+
+@login_required
+@require_POST
+def leave_event(request, event_id):
+    _delete_expired_events()
+    event = get_object_or_404(
+        Event,
+        id=event_id,
+        end_time__gt=timezone.now(),
+    )
+    event.participants.remove(request.user)
+    return redirect("event_detail", event_id=event.id)
+
+@login_required
+@require_POST
+def delete_event(request, event_id):
+    _delete_expired_events()
+    event = get_object_or_404(Event, id=event_id, created_by=request.user)
+    event.delete()
+    return redirect("event_page")
+
+@login_required
 def clubs(request):
     if request.method == "POST":
         form = ClubForm(request.POST)
         if form.is_valid():
-            club = form.save()
+            club = form.save(commit=False)
+            club.created_by = request.user
+            club.save()
             club.members.add(request.user)
             return redirect("club_search")
     else:
@@ -344,6 +398,8 @@ def club_detail(request, club_id):
         "club": club,
         "is_member": club.members.filter(id=request.user.id).exists(),
         "member_count": club.members.count(),
+        "members": club.members.all(),
+        "is_owner": club.created_by_id == request.user.id,
     })
 
 @login_required
@@ -351,6 +407,21 @@ def club_detail(request, club_id):
 def join_club(request, club_id):
     club = get_object_or_404(Club, id=club_id)
     club.members.add(request.user)
+    return redirect("club_detail", club_id=club.id)
+
+@login_required
+@require_POST
+def leave_club(request, club_id):
+    club = get_object_or_404(Club, id=club_id)
+    club.members.remove(request.user)
+    return redirect("club_detail", club_id=club.id)
+
+@login_required
+@require_POST
+def remove_club_member(request, club_id, user_id):
+    club = get_object_or_404(Club, id=club_id, created_by=request.user)
+    member = get_object_or_404(club.members, id=user_id)
+    club.members.remove(member)
     return redirect("club_detail", club_id=club.id)
 
 @login_required
