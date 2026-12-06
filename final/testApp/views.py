@@ -1,3 +1,4 @@
+from django.contrib.auth import logout
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth import update_session_auth_hash
 from django.core.validators import validate_email
@@ -562,6 +563,20 @@ def settings(request):
                 for errors in form.errors.values():
                     for error in errors:
                         messages.error(request, error)
+
+            return redirect("settings")
+        
+        elif "delete_account" in request.POST:
+            password = request.POST.get("password")
+
+            if request.user.check_password(password):
+                user = request.user
+                logout(request)
+                user.delete()
+                return redirect("home")
+
+            else:
+                messages.error(request, "Incorrect password.")
 
             return redirect("settings")
         

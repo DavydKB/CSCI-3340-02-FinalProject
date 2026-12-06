@@ -93,9 +93,24 @@
         <div class="post">
             <h2>Account Actions</h2>
 
-            <p><button type="button" style="color: red;">
-                Delete Account
-            </button></p>
+            <p>Deleting your account is permanent and cannot be undone.</p>
+
+            <form method="POST"
+                onsubmit="return confirm('Are you sure you want to delete your account?');">
+
+                {% csrf_token %}
+
+                <p>
+                    <input type="password" name="password"
+                        placeholder="Current Password" required>
+                </p>
+
+                <button type="submit" name="delete_account"
+                        style="color: red;">
+                    Delete Account
+                </button>
+
+            </form>
         </div>
 
     </main>
