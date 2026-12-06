@@ -291,6 +291,7 @@ def profile(request):
     )
 
     if request.method == "POST":
+
         if "change_picture" in request.POST:
             picture = request.FILES.get("profile_picture")
 
@@ -303,6 +304,21 @@ def profile(request):
                 except ValidationError:
                     messages.error(request, "Please upload a valid image.")
 
+            return redirect("profile_page")
+
+        elif "edit_profile" in request.POST:
+            name = request.POST.get("name", "").strip()
+            bio = request.POST.get("bio", "").strip()
+
+            if not name or len(name) > 50:
+                messages.error(request, "Please enter a valid name.")
+                return redirect("profile_page")
+
+            profile.name = name
+            profile.bio = bio
+            profile.save()
+
+            messages.success(request, "Profile updated successfully!")
             return redirect("profile_page")
 
     posts = Post.objects.filter(
