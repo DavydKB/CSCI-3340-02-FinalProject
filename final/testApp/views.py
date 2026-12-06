@@ -1,3 +1,5 @@
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth import update_session_auth_hash
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.shortcuts import render,redirect,get_object_or_404
@@ -548,7 +550,21 @@ def settings(request):
                 messages.success(request, "Email updated successfully!")
 
             return redirect("settings")
+        
+        elif "change_password" in request.POST:
+            form = PasswordChangeForm(request.user, request.POST)
 
+            if form.is_valid():
+                user = form.save()
+                update_session_auth_hash(request, user)
+                messages.success(request, "Password updated successfully!")
+            else:
+                for errors in form.errors.values():
+                    for error in errors:
+                        messages.error(request, error)
+
+            return redirect("settings")
+        
     return render(request, "testApp/settings.html", {
         "profile": profile
     })

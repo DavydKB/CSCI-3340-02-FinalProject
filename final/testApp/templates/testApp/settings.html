@@ -64,7 +64,30 @@
 
 <hr>
 
-            <p><button type="button">Change Password</button></p>
+        <form method="POST">
+            {% csrf_token %}
+
+            <label>Change Password</label>
+
+            <p>
+                <input type="password" name="old_password"
+                    placeholder="Current Password" required>
+            </p>
+
+            <p>
+                <input type="password" name="new_password1"
+                    placeholder="New Password" required>
+            </p>
+
+            <p>
+                <input type="password" name="new_password2"
+                    placeholder="Confirm New Password" required>
+            </p>
+
+            <button type="submit" name="change_password">
+                Save Password
+            </button>
+</form>
         </div>
 
         <div class="post">
