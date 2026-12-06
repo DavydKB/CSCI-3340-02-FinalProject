@@ -21,7 +21,11 @@
 
         {% if messages %}
             {% for message in messages %}
-                <p style="color: green;">{{ message }}</p>
+                {% if message.tags == "error" %}
+                    <p style="color: red;">{{ message }}</p>
+                {% else %}
+                    <p style="color: green;">{{ message }}</p>
+                {% endif %}
             {% endfor %}
         {% endif %}
 
@@ -44,7 +48,21 @@
 
         <hr>
 
-            <p><button type="button">Change Email</button></p>
+            <form method="POST">
+            {% csrf_token %}
+
+            <label>Change Email</label>
+
+            <input type="email" name="email"
+                value="{{ user.email }}"
+                maxlength="254" required>
+
+            <button type="submit" name="change_email">
+                Save
+            </button>
+        </form>
+
+<hr>
 
             <p><button type="button">Change Password</button></p>
         </div>

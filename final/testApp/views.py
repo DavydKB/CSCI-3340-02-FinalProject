@@ -1,3 +1,5 @@
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
 from django.shortcuts import render,redirect,get_object_or_404
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -512,6 +514,7 @@ def settings(request):
     )
 
     if request.method == "POST":
+
         if "change_name" in request.POST:
             name = request.POST.get("name", "").strip()
 
@@ -519,7 +522,32 @@ def settings(request):
                 profile.name = name
                 profile.save()
                 messages.success(request, "Name updated successfully!")
+
+            return redirect("settings")
+
+        elif "change_email" in request.POST:
+            email = request.POST.get("email", "").strip()
+
+            try:
+                validate_email(email)
+            except ValidationError:
+                messages.error(request, "Invalid email address.")
                 return redirect("settings")
+
+            if len(email) > 254:
+                messages.error(request, "Email is too long.")
+
+            elif get_user_model().objects.filter(
+                email__iexact=email
+            ).exclude(id=request.user.id).exists():
+                messages.error(request, "Email is already in use.")
+
+            else:
+                request.user.email = email
+                request.user.save(update_fields=["email"])
+                messages.success(request, "Email updated successfully!")
+
+            return redirect("settings")
 
     return render(request, "testApp/settings.html", {
         "profile": profile
