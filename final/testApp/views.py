@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib.auth import logout
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth import update_session_auth_hash
@@ -284,7 +285,30 @@ def new_chat(request):
     
 @login_required
 def profile(request):
-    return render(request, "testApp/profile.html")
+    profile, created = Profile.objects.get_or_create(
+        user=request.user,
+        defaults={"name": request.user.username}
+    )
+
+    if request.method == "POST":
+        if "change_picture" in request.POST:
+            picture = request.FILES.get("profile_picture")
+
+            if picture:
+                try:
+                    picture = forms.ImageField().clean(picture)
+                    profile.profile_picture = picture
+                    profile.save()
+                    messages.success(request, "Profile picture updated!")
+                except ValidationError:
+                    messages.error(request, "Please upload a valid image.")
+
+            return redirect("profile_page")
+
+    return render(request, "testApp/profile.html", {
+        "profile": profile,
+        "form": PostForm()
+    })
 
 @login_required
 def search(request):
