@@ -1,13 +1,19 @@
+from django.contrib.auth import logout
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth import update_session_auth_hash
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
 from django.shortcuts import render,redirect,get_object_or_404
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.db.models import Q, Count, Max, F
-from .models import Club, Event, Post, PostMedia, Comment, CommentMedia, Conversation, Message
+from .models import Club, Event, Post, PostMedia, Comment, CommentMedia, Conversation, Message, Profile
 from django.contrib.auth import login, get_user_model
 from django.contrib.auth.decorators import login_required #Need to login to see page.
 from .forms import *
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
+from django.contrib import messages
 
 def home(request):
     if request.user.is_authenticated:
@@ -501,4 +507,79 @@ def post_detail(request, post_id):
 
     return render(request, "testApp/post.html", {
         "post": post
+    })
+
+@login_required
+def settings(request):
+    profile, created = Profile.objects.get_or_create(
+        user=request.user,
+        defaults={"name": request.user.username}
+    )
+
+    if request.method == "POST":
+
+        if "change_name" in request.POST:
+            name = request.POST.get("name", "").strip()
+
+            if name and len(name) <= 50:
+                profile.name = name
+                profile.save()
+                messages.success(request, "Name updated successfully!")
+
+            return redirect("settings")
+
+        elif "change_email" in request.POST:
+            email = request.POST.get("email", "").strip()
+
+            try:
+                validate_email(email)
+            except ValidationError:
+                messages.error(request, "Invalid email address.")
+                return redirect("settings")
+
+            if len(email) > 254:
+                messages.error(request, "Email is too long.")
+
+            elif get_user_model().objects.filter(
+                email__iexact=email
+            ).exclude(id=request.user.id).exists():
+                messages.error(request, "Email is already in use.")
+
+            else:
+                request.user.email = email
+                request.user.save(update_fields=["email"])
+                messages.success(request, "Email updated successfully!")
+
+            return redirect("settings")
+        
+        elif "change_password" in request.POST:
+            form = PasswordChangeForm(request.user, request.POST)
+
+            if form.is_valid():
+                user = form.save()
+                update_session_auth_hash(request, user)
+                messages.success(request, "Password updated successfully!")
+            else:
+                for errors in form.errors.values():
+                    for error in errors:
+                        messages.error(request, error)
+
+            return redirect("settings")
+        
+        elif "delete_account" in request.POST:
+            password = request.POST.get("password")
+
+            if request.user.check_password(password):
+                user = request.user
+                logout(request)
+                user.delete()
+                return redirect("home")
+
+            else:
+                messages.error(request, "Incorrect password.")
+
+            return redirect("settings")
+        
+    return render(request, "testApp/settings.html", {
+        "profile": profile
     })

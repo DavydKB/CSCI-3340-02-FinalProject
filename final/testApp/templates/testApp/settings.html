@@ -1,0 +1,120 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings</title>
+    <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+
+    {% include "testApp/partials/sidebar.html" %}
+    {% include "testApp/partials/post_modal.html" %}
+
+    <main class="feed-container">
+
+        <h1>Settings</h1>
+        <p>Manage your account settings.</p>
+
+        {% if messages %}
+            {% for message in messages %}
+                {% if message.tags == "error" %}
+                    <p style="color: red;">{{ message }}</p>
+                {% else %}
+                    <p style="color: green;">{{ message }}</p>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+
+        <div class="post">
+            <h2>Account Information</h2>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <label>Change Name</label>
+
+            <input type="text" name="name"
+                value="{{ profile.name }}"
+                maxlength="50" required>
+
+            <button type="submit" name="change_name">
+                Save
+            </button>
+        </form>
+
+        <hr>
+
+            <form method="POST">
+            {% csrf_token %}
+
+            <label>Change Email</label>
+
+            <input type="email" name="email"
+                value="{{ user.email }}"
+                maxlength="254" required>
+
+            <button type="submit" name="change_email">
+                Save
+            </button>
+        </form>
+
+<hr>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <label>Change Password</label>
+
+            <p>
+                <input type="password" name="old_password"
+                    placeholder="Current Password" required>
+            </p>
+
+            <p>
+                <input type="password" name="new_password1"
+                    placeholder="New Password" required>
+            </p>
+
+            <p>
+                <input type="password" name="new_password2"
+                    placeholder="Confirm New Password" required>
+            </p>
+
+            <button type="submit" name="change_password">
+                Save Password
+            </button>
+</form>
+        </div>
+
+        <div class="post">
+            <h2>Account Actions</h2>
+
+            <p>Deleting your account is permanent and cannot be undone.</p>
+
+            <form method="POST"
+                onsubmit="return confirm('Are you sure you want to delete your account?');">
+
+                {% csrf_token %}
+
+                <p>
+                    <input type="password" name="password"
+                        placeholder="Current Password" required>
+                </p>
+
+                <button type="submit" name="delete_account"
+                        style="color: red;">
+                    Delete Account
+                </button>
+
+            </form>
+        </div>
+
+    </main>
+
+    <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
+</body>
+</html>

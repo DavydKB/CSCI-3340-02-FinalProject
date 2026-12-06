@@ -9,6 +9,7 @@ urlpatterns = [
     path("post/<int:post_id>/", views.post_detail, name = "post_detail"),
     path("post/<int:post_id>/comment/", views.add_comment, name = "add_comment"),
     path("profile/", views.profile, name = "profile_page"),
+    path("settings/", views.settings, name="settings"),
     path("search/", views.search, name="search"),
     path("users/<int:user_id>/", views.user_detail, name="user_detail"),
     path("events/", views.events, name = "event_page"),

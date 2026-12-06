@@ -19,7 +19,7 @@
                 {% for post in posts %}
                     <article class="post" data-post-url="{% url 'post_detail' post.id %}">
                         <div class="post-author">
-                            <span>{{ post.author }}</span>
+                            <span>{{ post.author.profile.name|default:post.author.username }}</span>
                         </div>
 
                         <h2>{{ post.title }}</h2>
