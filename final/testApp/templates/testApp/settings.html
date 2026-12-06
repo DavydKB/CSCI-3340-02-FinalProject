@@ -1,0 +1,44 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings</title>
+    <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+
+    {% include "testApp/partials/sidebar.html" %}
+    {% include "testApp/partials/post_modal.html" %}
+
+    <main class="feed-container">
+
+        <h1>Settings</h1>
+        <p>Manage your account settings.</p>
+
+        <div class="post">
+            <h2>Account Information</h2>
+
+            <p><button type="button">Change Name</button></p>
+
+            <p><button type="button">Change Email</button></p>
+
+            <p><button type="button">Change Password</button></p>
+        </div>
+
+        <div class="post">
+            <h2>Account Actions</h2>
+
+            <p><button type="button" style="color: red;">
+                Delete Account
+            </button></p>
+        </div>
+
+    </main>
+
+    <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
+</body>
+</html>

@@ -502,3 +502,7 @@ def post_detail(request, post_id):
     return render(request, "testApp/post.html", {
         "post": post
     })
+
+@login_required
+def settings(request):
+    return render(request, "testApp/settings.html")
