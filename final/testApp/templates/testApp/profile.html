@@ -54,7 +54,42 @@
         </div>
 
         <h2>My Posts</h2>
-        <p>No posts yet.</p>
+
+        {% for post in posts %}
+            <div class="post">
+
+                <h3>{{ post.title }}</h3>
+                <p>{{ post.body }}</p>
+
+                {% for media in post.media.all %}
+                    {% if media.media_type == "image" %}
+                        <img src="{{ media.file.url }}"
+                            alt="Post image"
+                            class="post-media">
+
+                    {% elif media.media_type == "video" %}
+                        <video controls class="post-media">
+                            <source src="{{ media.file.url }}">
+                        </video>
+                    {% endif %}
+                {% endfor %}
+
+                <p>{{ post.date_created|date:"M d, Y" }}</p>
+
+                <p>
+                    {{ post.likes.count }} Likes |
+                    {{ post.comments.count }} Comments
+                </p>
+
+                <a href="{% url 'post_detail' post.id %}">
+                    View Post
+                </a>
+
+            </div>
+        {% empty %}
+            <p>No posts yet.</p>
+        {% endfor %}
+        
     </main>
     <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
 </body>

@@ -305,8 +305,13 @@ def profile(request):
 
             return redirect("profile_page")
 
+    posts = Post.objects.filter(
+        author=request.user
+    ).order_by("-date_created")
+
     return render(request, "testApp/profile.html", {
         "profile": profile,
+        "posts": posts,
         "form": PostForm()
     })
 
