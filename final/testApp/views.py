@@ -2,12 +2,13 @@ from django.shortcuts import render,redirect,get_object_or_404
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.db.models import Q, Count, Max, F
-from .models import Club, Event, Post, PostMedia, Comment, CommentMedia, Conversation, Message
+from .models import Club, Event, Post, PostMedia, Comment, CommentMedia, Conversation, Message, Profile
 from django.contrib.auth import login, get_user_model
 from django.contrib.auth.decorators import login_required #Need to login to see page.
 from .forms import *
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
+from django.contrib import messages
 
 def home(request):
     if request.user.is_authenticated:
@@ -505,4 +506,21 @@ def post_detail(request, post_id):
 
 @login_required
 def settings(request):
-    return render(request, "testApp/settings.html")
+    profile, created = Profile.objects.get_or_create(
+        user=request.user,
+        defaults={"name": request.user.username}
+    )
+
+    if request.method == "POST":
+        if "change_name" in request.POST:
+            name = request.POST.get("name", "").strip()
+
+            if name and len(name) <= 50:
+                profile.name = name
+                profile.save()
+                messages.success(request, "Name updated successfully!")
+                return redirect("settings")
+
+    return render(request, "testApp/settings.html", {
+        "profile": profile
+    })
