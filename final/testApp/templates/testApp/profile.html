@@ -16,13 +16,113 @@
         <h1>My Profile</h1>
 
         <div class="post">
-            <i class="fa-solid fa-circle-user fa-4x"></i>
-            <h2>Username</h2>
-            <p>Bio goes here.</p>
+
+            {% if messages %}
+                {% for message in messages %}
+                    {% if message.tags == "error" %}
+                        <p style="color: red;">{{ message }}</p>
+                    {% else %}
+                        <p style="color: green;">{{ message }}</p>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+
+            {% if profile.profile_picture %}
+                <img src="{{ profile.profile_picture.url }}"
+                     alt="Profile Picture"
+                     style="width: 100px; height: 100px;
+                            border-radius: 50%; object-fit: cover;">
+            {% else %}
+                <i class="fa-solid fa-circle-user fa-4x"></i>
+            {% endif %}
+
+            <h2>{{ profile.name }}</h2>
+            <p>@{{ user.username }}</p>
+            <p>{{ profile.bio|default:"No bio yet." }}</p>
+
+            <details>
+                <summary style="cursor: pointer;">Edit Profile</summary>
+
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <p>
+                        <label>Profile Picture</label>
+                    </p>
+
+                    <input type="file" name="profile_picture"
+                           accept="image/*" required>
+
+                    <button type="submit" name="change_picture">
+                        Update Profile Picture
+                    </button>
+                </form>
+
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <p>
+                        <label>Display Name</label>
+                        <input type="text" name="name"
+                               value="{{ profile.name }}"
+                               maxlength="50" required>
+                    </p>
+
+                    <p>
+                        <label>Bio</label>
+                    </p>
+
+                    <textarea name="bio" rows="4"
+                        placeholder="Write something about yourself...">{{ profile.bio }}</textarea>
+
+                    <p>
+                        <button type="submit" name="edit_profile">
+                            Save Changes
+                        </button>
+                    </p>
+                </form>
+
+            </details>
+
         </div>
 
         <h2>My Posts</h2>
-        <p>No posts yet.</p>
+
+        {% for post in posts %}
+            <div class="post">
+
+                <h3>{{ post.title }}</h3>
+                <p>{{ post.body }}</p>
+
+                {% for media in post.media.all %}
+                    {% if media.media_type == "image" %}
+                        <img src="{{ media.file.url }}"
+                             alt="Post image"
+                             class="post-media">
+
+                    {% elif media.media_type == "video" %}
+                        <video controls class="post-media">
+                            <source src="{{ media.file.url }}">
+                        </video>
+                    {% endif %}
+                {% endfor %}
+
+                <p>{{ post.date_created|date:"M d, Y" }}</p>
+
+                <p>
+                    {{ post.likes.count }} Likes |
+                    {{ post.comments.count }} Comments
+                </p>
+
+                <a href="{% url 'post_detail' post.id %}">
+                    View Post
+                </a>
+
+            </div>
+        {% empty %}
+            <p>No posts yet.</p>
+        {% endfor %}
+
     </main>
     <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
 </body>
