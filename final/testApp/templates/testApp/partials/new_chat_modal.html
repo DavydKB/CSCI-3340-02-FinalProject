@@ -1,0 +1,31 @@
+<div class="modal fade" id="new-chat-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered new-chat-dialog">
+        <div class="modal-content new-chat-modal-content">
+            <form id="new-chat-form" data-url="{% url 'inbox' %}">
+                {% csrf_token %}
+
+                <div class="modal-header justify-content-center">
+                    <h5 class="modal-title">New Message</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body new-chat-modal-body">
+                    <div class="new-chat-search">
+                        <strong>To:</strong>
+                        <input type="text" id="user-search" placeholder="Search...">
+                    </div>
+
+                    <div id="user-search-results" class="new-chat-results"></div>
+
+                    <p id="new-chat-error" class="text-danger p-2 mb-0"></p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" id="create-chat-button" class="btn btn-primary" disabled>
+                        Chat
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

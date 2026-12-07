@@ -42,7 +42,7 @@ urlpatterns = [
     path("like-comment/<int:comment_id>/", views.like_comment, name="like_comment"),
     path("messages/", views.inbox, name="inbox"),
     path("messages/<int:conversation_id>/", views.chat_detail, name="chat_detail"),
-    path("messages/new/", views.new_chat, name="new_chat"),
     path("messages/<int:conversation_id>/updates/", views.get_messages, name="get_messages"),
     path("compose/post/", views.feed, name="compose_post"),
+    path("messages/<int:conversation_id>/manage/", views.manage_group, name="manage_group"),
 ]

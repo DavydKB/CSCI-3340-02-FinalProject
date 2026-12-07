@@ -160,6 +160,82 @@ def like_comment(request, comment_id):
 
 @login_required
 def inbox(request):
+    User = get_user_model()
+
+    if request.method == "GET" and request.GET.get("search_users") == "1":
+        query = request.GET.get("q", "").strip()
+
+        users = User.objects.exclude(id=request.user.id)
+
+        if query:
+            users = users.filter(
+                Q(username__icontains=query) |
+                Q(profile__name__icontains=query)
+            )
+
+        results = []
+
+        for user in users.order_by("username")[:20]:
+            profile = getattr(user, "profile", None)
+
+            results.append({
+                "username": user.username,
+                "name": profile.name if profile and profile.name else user.username,
+                "profile_picture": profile.profile_picture.url if profile and profile.profile_picture else None
+            })
+
+        return JsonResponse({"users": results})
+
+    if request.method == "POST":
+        usernames = list(dict.fromkeys(
+            username.strip()
+            for username in request.POST.getlist("usernames")
+            if username.strip()
+        ))
+
+        group_name = request.POST.get("group_name", "").strip()
+
+        if not usernames:
+            return JsonResponse({"error": "Select at least one person."}, status=400)
+
+        if len(group_name) > 100:
+            return JsonResponse({"error": "Group name cannot exceed 100 characters."}, status=400)
+
+        recipients = list(User.objects.filter(username__in=usernames))
+
+        if len(recipients) != len(usernames):
+            return JsonResponse({"error": "One or more users could not be found."}, status=400)
+
+        if len(recipients) == 1:
+            recipient = recipients[0]
+
+            conversation = Conversation.objects.annotate(
+                participant_count=Count("participants")
+            ).filter(
+                participants=request.user
+            ).filter(
+                participants=recipient
+            ).filter(
+                participant_count=2
+            ).first()
+
+            if not conversation:
+                conversation = Conversation.objects.create()
+                conversation.participants.add(request.user, recipient)
+
+        else:
+            conversation = Conversation.objects.create(
+                name=group_name,
+                group_chat=True,
+                created_by=request.user
+            )
+            conversation.participants.add(request.user, *recipients)
+
+        return JsonResponse({
+            "success": True,
+            "url": f"/messages/{conversation.id}/"
+        })
+
     conversations = request.user.conversations.annotate(
         latest_message_time=Max("messages__date_sent")
     ).prefetch_related(
@@ -243,44 +319,78 @@ def get_messages(request, conversation_id):
         "messages": data,
         "latest_message": {
             "body": messages.last().body or "Attachment",
+            "sender": messages.last().sender.username,
+            "is_sender": messages.last().sender == request.user,
             "date_sent": messages.last().date_sent.strftime("%b %d, %Y - %I:%M %p").replace(" - 0", " - ")
         } if messages.exists() else None
     })
 
 @login_required
-def new_chat(request):
-    if request.method == "POST":
-        username = request.POST.get("username", "").strip()
-        recipient = get_user_model().objects.filter(username=username).first()
+def manage_group(request, conversation_id):
+    if request.method != "POST":
+        return redirect("chat_detail", conversation_id=conversation_id)
 
-        if not recipient:
-            return JsonResponse({"error": "User not found."}, status=400)
+    conversation = get_object_or_404(
+        Conversation,
+        id=conversation_id,
+        participants=request.user
+    )
 
-        if recipient == request.user:
-            return JsonResponse({"error": "You cannot start a conversation with yourself."}, status=400)
+    if not conversation.is_group:
+        return redirect("chat_detail", conversation_id=conversation.id)
 
-        conversation = Conversation.objects.annotate(
-            participant_count=Count("participants")
-        ).filter(
-            participants=request.user
-        ).filter(
-            participants=recipient
-        ).filter(
-            participant_count=2
-        ).first()
+    action = request.POST.get("action")
 
-        if not conversation:
-            conversation = Conversation.objects.create()
-            conversation.participants.add(request.user, recipient)
+    if action == "leave":
+        conversation.participants.remove(request.user)
 
-        return JsonResponse({
-            "success": True,
-            "conversation_id": conversation.id,
-            "url": f"/messages/{conversation.id}/"
-        })
+        remaining = conversation.participants.order_by("id")
 
-    return render(request, "testApp/chat/new_chat.html")
-    
+        if not remaining.exists():
+            conversation.delete()
+        elif conversation.created_by_id == request.user.id or not conversation.created_by_id:
+            conversation.created_by = remaining.first()
+            conversation.save(update_fields=["created_by"])
+
+        return redirect("inbox")
+
+    if not conversation.created_by_id:
+        conversation.created_by = request.user
+        conversation.group_chat = True
+        conversation.save(update_fields=["created_by", "group_chat"])
+
+    if conversation.created_by_id != request.user.id:
+        return redirect("chat_detail", conversation_id=conversation.id)
+
+    if action == "rename":
+        name = request.POST.get("group_name", "").strip()
+
+        if name and len(name) <= 100:
+            conversation.name = name
+            conversation.save(update_fields=["name"])
+
+    elif action == "add":
+        User = get_user_model()
+
+        usernames = list(dict.fromkeys(
+            username.strip()
+            for username in request.POST.get("usernames", "").split(",")
+            if username.strip()
+        ))
+
+        users = list(User.objects.filter(username__in=usernames))
+
+        if usernames and len(users) == len(usernames):
+            conversation.participants.add(*users)
+
+    elif action == "remove":
+        user_id = request.POST.get("user_id")
+
+        if user_id and str(request.user.id) != user_id:
+            conversation.participants.remove(user_id)
+
+    return redirect("chat_detail", conversation_id=conversation.id)
+
 @login_required
 def search(request):
     _delete_expired_events()

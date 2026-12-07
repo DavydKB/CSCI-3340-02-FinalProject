@@ -114,9 +114,13 @@ async function refreshMessages() {
                 const preview = activeConversation.querySelector(".conversation-preview");
                 const date = activeConversation.querySelector(".conversation-date");
 
-                if (preview) {
-                    preview.textContent = data.latest_message.body;
-                }
+            if (preview) {
+                const sender = data.latest_message.is_sender
+                    ? "You"
+                    : data.latest_message.sender;
+
+                preview.textContent = sender + ": " + (data.latest_message.body || "Attachment");
+            }
 
                 if (date) {
                     date.textContent = data.latest_message.date_sent;
@@ -178,28 +182,129 @@ function initializeChatPanel() {
 }
 
 function initializeNewChat() {
-    const newChatButton = document.getElementById("new-chat-button");
     const newChatForm = document.getElementById("new-chat-form");
+    const searchInput = document.getElementById("user-search");
+    const resultsContainer = document.getElementById("user-search-results");
+    const createButton = document.getElementById("create-chat-button");
+    const modal = document.getElementById("new-chat-modal");
 
-    if (!newChatButton || !newChatForm) {
+    if (!newChatForm || !searchInput || !resultsContainer) {
         return;
     }
 
-    newChatButton.addEventListener("click", function() {
-        newChatForm.hidden = !newChatForm.hidden;
+    const selectedUsers = new Set();
 
-        if (!newChatForm.hidden) {
-            newChatForm.querySelector('input[name="username"]').focus();
+    async function loadUsers(query = "") {
+        resultsContainer.replaceChildren();
+
+        try {
+            const response = await fetch(
+                newChatForm.dataset.url + "?search_users=1&q=" + encodeURIComponent(query)
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to load accounts.");
+            }
+
+            const data = await response.json();
+
+            if (data.users.length === 0) {
+                const emptyMessage = document.createElement("p");
+                emptyMessage.className = "text-muted text-center p-3";
+                emptyMessage.textContent = "No accounts found.";
+                resultsContainer.appendChild(emptyMessage);
+                return;
+            }
+
+            data.users.forEach(function(user) {
+                const label = document.createElement("label");
+                label.className = "new-chat-user";
+
+                if (selectedUsers.has(user.username)) {
+                    label.classList.add("selected");
+                }
+
+                if (user.profile_picture) {
+                    const image = document.createElement("img");
+                    image.src = user.profile_picture;
+                    image.alt = "";
+                    image.className = "chat-profile-picture";
+                    label.appendChild(image);
+                } else {
+                    const icon = document.createElement("i");
+                    icon.className = "fa-solid fa-circle-user fa-2x chat-profile-icon";
+                    label.appendChild(icon);
+                }
+
+                const details = document.createElement("div");
+                details.className = "new-chat-user-details";
+
+                const name = document.createElement("strong");
+                name.textContent = user.name;
+
+                const username = document.createElement("small");
+                username.textContent = "@" + user.username;
+
+                details.appendChild(name);
+                details.appendChild(username);
+
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.value = user.username;
+                checkbox.checked = selectedUsers.has(user.username);
+
+                checkbox.addEventListener("change", function() {
+                    if (checkbox.checked) {
+                        selectedUsers.add(user.username);
+                        label.classList.add("selected");
+                    } else {
+                        selectedUsers.delete(user.username);
+                        label.classList.remove("selected");
+                    }
+
+                    createButton.disabled = selectedUsers.size === 0;
+                });
+
+                label.appendChild(details);
+                label.appendChild(checkbox);
+                resultsContainer.appendChild(label);
+            });
+
+        } catch (error) {
+            console.error(error);
         }
+    }
+
+    searchInput.addEventListener("input", function() {
+        loadUsers(searchInput.value.trim());
+    });
+
+    modal.addEventListener("shown.bs.modal", function() {
+        searchInput.focus();
+        loadUsers(searchInput.value.trim());
+    });
+
+    modal.addEventListener("hidden.bs.modal", function() {
+        selectedUsers.clear();
+        searchInput.value = "";
+        resultsContainer.replaceChildren();
+        createButton.disabled = true;
+        document.getElementById("new-chat-error").textContent = "";
     });
 
     newChatForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
-        const formData = new FormData(newChatForm);
         const errorElement = document.getElementById("new-chat-error");
+        const formData = new FormData(newChatForm);
 
         errorElement.textContent = "";
+
+        selectedUsers.forEach(function(username) {
+            formData.append("usernames", username);
+        });
+
+        createButton.disabled = true;
 
         try {
             const response = await fetch(newChatForm.dataset.url, {
@@ -216,28 +321,11 @@ function initializeNewChat() {
                 throw new Error(data.error);
             }
 
-            const conversationResponse = await fetch(data.url);
-
-            if (!conversationResponse.ok) {
-                throw new Error("Unable to open conversation.");
-            }
-
-            const html = await conversationResponse.text();
-            const documentPage = new DOMParser().parseFromString(html, "text/html");
-
-            const newListPanel = documentPage.querySelector(".chat-list-panel");
-            const newWindowPanel = documentPage.querySelector(".chat-window-panel");
-
-            document.querySelector(".chat-list-panel").innerHTML = newListPanel.innerHTML;
-            document.querySelector(".chat-window-panel").innerHTML = newWindowPanel.innerHTML;
-
-            window.history.pushState({}, "", data.url);
-
-            initializeChatPanel();
-            initializeNewChat();
+            window.location.href = data.url;
 
         } catch (error) {
             errorElement.textContent = error.message;
+            createButton.disabled = false;
         }
     });
 }

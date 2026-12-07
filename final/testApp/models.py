@@ -106,7 +106,20 @@ class Conversation(models.Model):
         settings.AUTH_USER_MODEL,
         related_name="conversations"
     )
+    name = models.CharField(max_length=100, blank=True)
+    group_chat = models.BooleanField(default=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_conversations"
+    )
     date_created = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def is_group(self):
+        return self.group_chat or self.participants.count() > 2
 
 class Message(models.Model):
     conversation = models.ForeignKey(
