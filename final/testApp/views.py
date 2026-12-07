@@ -11,6 +11,7 @@ from django.db.models import Q, Count, Max, F
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.contrib import messages
+from datetime import timedelta
 from .models import Club, Event, Post, PostMedia, Comment, CommentMedia, Conversation, Message, Profile
 from .forms import *
 def home(request):
@@ -33,7 +34,9 @@ def register(request):
     return render(request, "testApp/login/register.html", {"form": form})
 
 def _delete_expired_events():
-    Event.objects.filter(end_time__lte=timezone.now()).delete()
+    Event.objects.filter(
+        end_time__lte=timezone.now() - timedelta(days=30)
+    ).delete()
 
 @login_required
 def feed(request):
@@ -79,9 +82,7 @@ def feed(request):
         form = PostForm()
 
     posts = Post.objects.order_by("-date_created")
-    upcoming_events = Event.objects.filter(
-        end_time__gt=timezone.now()
-    ).order_by(
+    upcoming_events = Event.objects.all().order_by(
         F("start_time").asc(nulls_last=True),
         "end_time"
     )[:5]
@@ -576,7 +577,7 @@ def events(request):
 
     query = request.GET.get("q", "").strip()
     status = request.GET.get("status", "upcoming")
-    events = Event.objects.filter(end_time__gt=timezone.now())
+    events = Event.objects.all()
 
     if query:
         events = events.filter(
@@ -601,7 +602,7 @@ def events(request):
 @login_required
 def event_detail(request, event_id):
     _delete_expired_events()
-    event = get_object_or_404(Event, id=event_id, end_time__gt=timezone.now())
+    event = get_object_or_404(Event, id=event_id)
     form = EventForm(instance=event)
 
     return render(request, "testApp/event_detail.html", {

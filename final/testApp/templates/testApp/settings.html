@@ -92,7 +92,14 @@
 
         <div class="post">
             <h2>Account Actions</h2>
+                <form method="POST" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">
+                        Log Out
+                    </button>
+                </form>
 
+                <hr>
             <p>Deleting your account is permanent and cannot be undone.</p>
 
             <form method="POST"

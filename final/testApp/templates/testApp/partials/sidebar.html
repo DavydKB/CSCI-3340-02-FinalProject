@@ -40,9 +40,4 @@
         <button type="button" class="post-button" id="open-post">
             Post
         </button>
-
-        <form method="POST" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button type="submit">Logout</button>
-        </form>
     </aside>

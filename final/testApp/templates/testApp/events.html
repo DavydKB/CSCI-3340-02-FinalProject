@@ -98,7 +98,7 @@
         </section>
     </main>
 
-    <dialog id="event-dialog" class="event-dialog">
+    <dialog id="event-dialog" class="event-dialog" {% if form.errors %}open{% endif %}>
         <button type="button" class="close-button" aria-label="Close event form" onclick="document.getElementById('event-dialog').close()">
             &times;
         </button>

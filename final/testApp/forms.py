@@ -134,13 +134,16 @@ class PostForm(forms.ModelForm):
 class EventForm(forms.ModelForm):
     start_time = forms.DateTimeField(
         required=True,
+        input_formats=["%Y-%m-%dT%H:%M"],
         widget=forms.DateTimeInput(
             attrs={"type": "datetime-local"},
             format="%Y-%m-%dT%H:%M",
         ),
     )
+
     end_time = forms.DateTimeField(
         required=True,
+        input_formats=["%Y-%m-%dT%H:%M"],
         widget=forms.DateTimeInput(
             attrs={"type": "datetime-local"},
             format="%Y-%m-%dT%H:%M",
