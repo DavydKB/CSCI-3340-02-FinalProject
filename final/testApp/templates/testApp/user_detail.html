@@ -7,7 +7,9 @@
     <title>{{ profile_user.username }} | Profile</title>
     <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
     <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
+    <link rel="stylesheet" href="{% static 'testApp/css/profile.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body>
     {% include "testApp/partials/sidebar.html" %}
@@ -15,7 +17,7 @@
 
     <main class="feed-container">
         {% if is_own_profile %}
-            <div class="post">
+            <div class="post user-profile-card">
                 {% if messages %}
                     {% for message in messages %}
                         {% if message.tags == "error" %}
@@ -38,48 +40,61 @@
                 <p>@{{ profile_user.username }}</p>
                 <p>{{ profile_user.profile.bio|default:"No bio yet." }}</p>
 
-                <details>
-                    <summary style="cursor: pointer;">Edit Profile</summary>
+                <button type="button" class="btn btn-outline-primary edit-profile-button"
+                    data-bs-toggle="modal" data-bs-target="#edit-profile-modal">
+                    <i class="fa-solid fa-pen"></i> Edit Profile
+                </button>
 
-                    <form method="POST" enctype="multipart/form-data">
-                        {% csrf_token %}
+                <div class="modal fade" id="edit-profile-modal" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Edit Profile</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
 
-                        <p>
-                            <label>Profile Picture</label>
-                        </p>
+                            <div class="modal-body">
+                                <form method="POST" enctype="multipart/form-data">
+                                    {% csrf_token %}
 
-                        <input type="file" name="profile_picture"
-                            accept="image/*" required>
+                                    <div class="mb-3">
+                                        <label class="form-label">Profile Picture</label>
+                                        <input type="file" name="profile_picture"
+                                            class="form-control" accept="image/*" required>
+                                    </div>
 
-                        <button type="submit" name="change_picture">
-                            Update Profile Picture
-                        </button>
-                    </form>
+                                    <button type="submit" name="change_picture" class="btn btn-primary">
+                                        Update Profile Picture
+                                    </button>
+                                </form>
 
-                    <form method="POST">
-                        {% csrf_token %}
+                                <hr>
 
-                        <p>
-                            <label>Display Name</label>
-                            <input type="text" name="name"
-                                value="{{ profile_user.profile.name }}"
-                                maxlength="50" required>
-                        </p>
+                                <form method="POST">
+                                    {% csrf_token %}
 
-                        <p>
-                            <label>Bio</label>
-                        </p>
+                                    <div class="mb-3">
+                                        <label class="form-label">Display Name</label>
+                                        <input type="text" name="name"
+                                            value="{{ profile_user.profile.name }}"
+                                            class="form-control" maxlength="50" required>
+                                    </div>
 
-                        <textarea name="bio" rows="4"
-                            placeholder="Write something about yourself...">{{ profile_user.profile.bio }}</textarea>
+                                    <div class="mb-3">
+                                        <label class="form-label">Bio</label>
+                                        <textarea name="bio" rows="4"
+                                            class="form-control"
+                                            placeholder="Write something about yourself...">{{ profile_user.profile.bio }}</textarea>
+                                    </div>
 
-                        <p>
-                            <button type="submit" name="edit_profile">
-                                Save Changes
-                            </button>
-                        </p>
-                    </form>
-                </details>
+                                    <button type="submit" name="edit_profile" class="btn btn-primary">
+                                        Save Changes
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         {% else %}
             <div class="post">
@@ -97,8 +112,93 @@
             </div>
         {% endif %}
 
-        <h2>Posts</h2>
+        <div class="profile-tabs">
+            <a href="?tab=posts"
+                class="{% if active_tab == 'posts' %}active{% endif %}">
+                Posts
+            </a>
 
+            <a href="?tab=replies"
+                class="{% if active_tab == 'replies' %}active{% endif %}">
+                Replies
+            </a>
+
+            {% if is_own_profile %}
+                <a href="?tab=likes"
+                    class="{% if active_tab == 'likes' %}active{% endif %}">
+                    Likes
+                </a>
+            {% endif %}
+        </div>
+
+        {% if active_tab == "replies" %}
+            <div class="profile-replies">
+                {% for comment in replies %}
+                    <article class="post profile-reply">
+                        <p class="reply-context">
+                            Replied to
+                            <a href="{% url 'post_detail' comment.post.id %}">
+                                {{ comment.post.title }}
+                            </a>
+                            by
+                            <a href="{% url 'user_detail' comment.post.author.username %}">
+                                @{{ comment.post.author.username }}
+                            </a>
+                        </p>
+
+                        <div class="post-author">
+                            <a href="{% url 'user_detail' comment.author.username %}">
+                                {% if comment.author.profile.profile_picture %}
+                                    <img src="{{ comment.author.profile.profile_picture.url }}"
+                                        alt="Profile Picture"
+                                        class="profile-picture">
+                                {% else %}
+                                    <i class="fa-solid fa-circle-user fa-2x"></i>
+                                {% endif %}
+                            </a>
+
+                            <a href="{% url 'user_detail' comment.author.username %}">
+                                {{ comment.author.profile.name|default:comment.author.username }}
+                            </a>
+                        </div>
+
+                        <p>{{ comment.body }}</p>
+
+                        {% for media in comment.media.all %}
+                            {% if media.media_type == "image" %}
+                                <img src="{{ media.file.url }}"
+                                    alt="Comment attachment"
+                                    class="comment-media">
+                            {% elif media.media_type == "video" %}
+                                <video controls class="comment-media">
+                                    <source src="{{ media.file.url }}">
+                                </video>
+                            {% endif %}
+                        {% endfor %}
+
+                        <small>{{ comment.date_created|date:"M d, Y" }}</small>
+
+                        <div class="post-actions">
+                            <button
+                                type="button"
+                                class="comment-like-button"
+                                data-url="{% url 'like_comment' comment.id %}"
+                                data-liked="{% if request.user in comment.likes.all %}true{% else %}false{% endif %}">
+                                <i class="fa-heart like-icon {% if request.user in comment.likes.all %}fa-solid{% else %}fa-regular{% endif %}"></i>
+                                <span class="like-count">{{ comment.likes.count }}</span>
+                            </button>
+
+                            <a href="{% url 'post_detail' comment.post.id %}" class="comments">
+                                <i class="fa-regular fa-comment"></i>
+                                View conversation
+                            </a>
+                        </div>
+                    </article>
+                {% empty %}
+                    <p>No replies yet.</p>
+                {% endfor %}
+            </div>
+        {% else %}
         <div class="posts feed-posts">
             {% for post in posts %}
                 <article class="post" data-post-url="{% url 'post_detail' post.id %}">
@@ -155,6 +255,7 @@
                 <p>No posts yet.</p>
             {% endfor %}
         </div>
+        {% endif %}
     </main>
 
     <script src="{% static 'testApp/js/likes.js' %}"></script>
@@ -178,7 +279,7 @@
             });
         });
     </script>
-
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
 </body>
 </html>

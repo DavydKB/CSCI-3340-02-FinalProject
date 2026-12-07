@@ -65,17 +65,17 @@
     position: fixed;
     inset: 0;
     margin: auto;
+    display: none;
+    align-items: center;
+    justify-content: center;
     width: 100vw;
     height: 100vh;
     max-width: 100vw;
     max-height: 100vh;
+    overflow: visible;
     border: none;
     padding: 0;
     background: transparent;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    overflow: visible;
 }
 
 #image-dialog[open] {
@@ -109,10 +109,86 @@
     cursor: pointer;
 }
 
-.comment-replies {
-    margin-left: 25px;
-    padding-left: 15px;
-    border-left: 2px solid #ddd;
+.post-header {
+    margin-bottom: 15px;
+}
+
+.post-header .post-author {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.post-author-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.post-author-info a,
+.comment-author a {
+    color: inherit;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.post-author-info small,
+.comment-author small {
+    color: #777;
+    font-size: 13px;
+}
+
+.post > .post-actions {
+    display: flex;
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.comment-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.comment-header > a {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.comment-header .profile-picture {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.comment-author-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.comment-author-info a {
+    color: inherit;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.comment-author-info a:hover {
+    color: #0066b3;
+}
+
+.comment-author-info small {
+    color: #777;
+    font-size: 13px;
+}
+
+.comment-body {
+    margin: 8px 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .comment-media {
@@ -132,24 +208,153 @@
     max-width: 500px;
 }
 
-.reply-form {
-    margin: 10px 0;
+.comment-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin: 12px 0;
 }
 
-.reply-form summary {
-    display: inline-block;
+.comment-actions button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    border: none;
+    background: none;
+    color: #666;
     cursor: pointer;
-    padding: 5px 12px;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    background: #f5f5f5;
-    list-style: none;
 }
 
-.reply-form summary::-webkit-details-marker {
-    display: none;
+.comment-actions button:hover {
+    color: #1684e8;
 }
 
-.reply-form form {
-    margin-top: 10px;
+.comment-replies {
+    margin: 12px 0 12px 35px;
+    padding-left: 12px;
+    border-left: 2px solid #e5e5e5;
+}
+
+.comment-replies .comment {
+    margin-bottom: 12px;
+}
+
+.reply-composer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 15px 0 25px;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    background: white;
+}
+
+.reply-composer textarea {
+    width: 100%;
+    min-height: 38px;
+    max-height: 200px;
+    resize: none;
+    overflow-y: hidden;
+    box-sizing: border-box;
+    border: none;
+    outline: none;
+    font: inherit;
+    font-size: 15px;
+    padding: 5px;
+}
+
+.reply-composer-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.reply-attachment {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.reply-attachment-button {
+    border: none;
+    background: none;
+    color: #1684e8;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 6px;
+}
+
+.reply-attachment-button:hover {
+    color: #005494;
+}
+
+.reply-file-name {
+    color: #666;
+    font-size: 13px;
+}
+
+.reply-submit-button {
+    border: none;
+    border-radius: 20px;
+    background: #1684e8;
+    color: white;
+    padding: 8px 20px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.reply-submit-button:hover {
+    background: #005494;
+}
+
+.reply-modal {
+    width: min(500px, calc(100% - 30px));
+    border: none;
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.reply-modal::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.reply-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.reply-modal-header h3 {
+    margin: 0;
+}
+
+.reply-modal-header button {
+    border: none;
+    background: none;
+    font-size: 28px;
+    cursor: pointer;
+}
+
+.reply-modal .reply-composer {
+    border: none;
+    padding: 0;
+}
+
+.comment-header > a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.comment-header > a .profile-picture {
+    display: block;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.comment-header > a .fa-circle-user {
+    color: #777;
 }

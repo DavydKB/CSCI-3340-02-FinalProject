@@ -47,25 +47,34 @@ def feed(request):
             post.save()
 
             media_files = request.FILES.getlist("media")
+            validated_media = []
 
-            for media_file in media_files:
-                if media_file.content_type.startswith("image/"):
-                    media_type = "image"
-                else:
-                    media_type = "video"
+            try:
+                for media_file in media_files:
+                    media_type = validate_media_file(media_file)
+                    validated_media.append((media_file, media_type))
+            except ValidationError as error:
+                messages.error(request, error.message)
+                next_url = request.POST.get("next")
 
+                if next_url and url_has_allowed_host_and_scheme(
+                    next_url,
+                    allowed_hosts={request.get_host()}
+                ):
+                    return redirect(next_url)
+
+                return redirect("feed")
+
+            post = form.save(commit=False)
+            post.author = request.user
+            post.save()
+
+            for media_file, media_type in validated_media:
                 PostMedia.objects.create(
                     post=post,
                     file=media_file,
                     media_type=media_type
                 )
-
-            next_url = request.POST.get("next")
-
-            if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
-                return redirect(next_url)
-
-            return redirect("feed")
     else:
         form = PostForm()
 
@@ -109,6 +118,13 @@ def add_comment(request, post_id):
             media_type = None
 
             if media_file:
+                try:
+                    media_type = validate_media_file(media_file)
+                except ValidationError as error:
+                    messages.error(request, error.message)
+                    return redirect("post_detail", post_id=post.id)
+
+            if media_file:
                 if media_file.content_type.startswith("image/"):
                     media_type = "image"
                 elif media_file.content_type.startswith("video/"):
@@ -138,7 +154,11 @@ def add_comment(request, post_id):
                     file=media_file,
                     media_type=media_type
                 )
-
+        else:
+            messages.error(
+                request,
+                form.errors.get("body", ["Please enter a valid comment."])[0]
+            )
     return redirect("post_detail", post_id=post.id)
 
 @login_required
@@ -494,10 +514,43 @@ def user_detail(request, username):
             messages.success(request, "Profile updated successfully!")
             return redirect("user_detail", username=username)
 
+    is_own_profile = request.user == profile_user
+    tab = request.GET.get("tab", "posts")
+
+    if tab not in ["posts", "replies", "likes"]:
+        tab = "posts"
+
+    if tab == "likes" and not is_own_profile:
+        tab = "posts"
+
+    posts = Post.objects.none()
+    replies = Comment.objects.none()
+
+    if tab == "posts":
+        posts = profile_user.posts.order_by("-date_created")
+
+    elif tab == "replies":
+        replies = Comment.objects.filter(
+            author=profile_user
+        ).select_related(
+            "post",
+            "post__author",
+            "parent",
+            "parent__author"
+        ).prefetch_related(
+            "media",
+            "likes"
+        ).order_by("-date_created")
+
+    elif tab == "likes" and is_own_profile:
+        posts = profile_user.liked_posts.order_by("-date_created")
+
     return render(request, "testApp/user_detail.html", {
         "profile_user": profile_user,
-        "posts": profile_user.posts.order_by("-date_created"),
-        "is_own_profile": request.user == profile_user
+        "posts": posts,
+        "replies": replies,
+        "active_tab": tab,
+        "is_own_profile": is_own_profile
     })
 
 @login_required

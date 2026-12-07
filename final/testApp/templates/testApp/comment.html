@@ -1,49 +1,62 @@
 {% load static %}
 <div class="comment">
-    {% if comment.author.profile.profile_picture %}
-        <img src="{{ comment.author.profile.profile_picture.url }}"
-            alt="Profile Picture"
-            class="profile-picture">
-    {% else %}
-        <i class="fa-solid fa-circle-user fa-2x"></i>
-    {% endif %}
-    <span>{{ comment.author.profile.name|default:comment.author.username }}</span>
-    <p>{{ comment.body }}</p>
-    <small>{{ comment.date_created }}</small>
+    <div class="comment-header">
+        <a href="{% url 'user_detail' comment.author.username %}">
+            {% if comment.author.profile.profile_picture %}
+                <img src="{{ comment.author.profile.profile_picture.url }}"
+                    alt="Profile Picture"
+                    class="profile-picture">
+            {% else %}
+                <i class="fa-solid fa-circle-user fa-2x"></i>
+            {% endif %}
+        </a>
 
-    {% for media in comment.media.all %}
-        {% if media.media_type == "image" %}
-            <img src="{{ media.file.url }}" alt="Comment attachment" class="comment-media">
-        {% elif media.media_type == "video" %}
-            <video controls class="comment-media">
-                <source src="{{ media.file.url }}">
-            </video>
-        {% endif %}
-    {% endfor %}
+        <div class="comment-author-info">
+            <a href="{% url 'user_detail' comment.author.username %}">
+                {{ comment.author.profile.name|default:comment.author.username }}
+            </a>
+            <small>{{ comment.date_created|date:"M d, Y" }}</small>
+        </div>
+    </div>
 
-    <button
-        class="comment-like-button"
-        data-url="{% url 'like_comment' comment.id %}"
-        data-liked="{% if request.user in comment.likes.all %}true{% else %}false{% endif %}">
-        <i class="{% if request.user in comment.likes.all %}fa-solid{% else %}fa-regular{% endif %} fa-heart like-icon"></i>
-        <span class="like-count">{{ comment.likes.count }}</span>
-    </button>
+    <div class="comment-content">
+        <p class="comment-body">{{ comment.body }}</p>
 
-    <details class="reply-form">
-        <summary>Reply</summary>
-
-        <form method="POST" action="{% url 'add_comment' post.id %}" enctype="multipart/form-data">
-            {% csrf_token %}
-            <input type="hidden" name="parent_id" value="{{ comment.id }}">
-            <input type="text" name="body" maxlength="250" placeholder="Write a reply..." required>
-            <input type="file" name="media" accept="image/*,video/*">
-            <button type="submit">Reply</button>
-        </form>
-    </details>
-
-    <div class="comment-replies">
-        {% for reply in comment.replies.all %}
-            {% include "testApp/comment.html" with comment=reply post=post %}
+        {% for media in comment.media.all %}
+            {% if media.media_type == "image" %}
+                <img src="{{ media.file.url }}" alt="Comment attachment" class="comment-media">
+            {% elif media.media_type == "video" %}
+                <video controls class="comment-media">
+                    <source src="{{ media.file.url }}">
+                </video>
+            {% endif %}
         {% endfor %}
     </div>
+
+    <div class="comment-actions">
+        <button
+            type="button"
+            class="comment-like-button"
+            data-url="{% url 'like_comment' comment.id %}"
+            data-liked="{% if request.user in comment.likes.all %}true{% else %}false{% endif %}">
+            <i class="{% if request.user in comment.likes.all %}fa-solid{% else %}fa-regular{% endif %} fa-heart like-icon"></i>
+            <span class="like-count">{{ comment.likes.count }}</span>
+        </button>
+
+        <button
+            type="button"
+            class="comment-reply-button"
+            data-comment-id="{{ comment.id }}">
+            <i class="fa-regular fa-comment"></i>
+            Reply
+        </button>
+    </div>
+
+    {% if comment.replies.all %}
+        <div class="comment-replies">
+            {% for reply in comment.replies.all %}
+                {% include "testApp/comment.html" with comment=reply post=post %}
+            {% endfor %}
+        </div>
+    {% endif %}
 </div>

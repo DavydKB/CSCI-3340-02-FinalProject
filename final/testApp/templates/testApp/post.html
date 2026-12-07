@@ -14,6 +14,13 @@
     {% include "testApp/partials/sidebar.html" %}
     {% include "testApp/partials/post_modal.html" %}
     <main class="feed-container">
+        {% if messages %}
+            <div class="form-messages">
+                {% for message in messages %}
+                    <p class="form-message {{ message.tags }}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
         <a href="{% url 'feed' %}" class="back-button">
             <i class="fa-solid fa-arrow-left"></i>
             Back to feed
@@ -21,6 +28,27 @@
 
         <section class="posts">
             <article class="post">
+                <div class="post-header">
+                    <div class="post-author">
+                        <a href="{% url 'user_detail' post.author.username %}">
+                            {% if post.author.profile.profile_picture %}
+                                <img src="{{ post.author.profile.profile_picture.url }}"
+                                    alt="Profile Picture"
+                                    class="profile-picture">
+                            {% else %}
+                                <i class="fa-solid fa-circle-user fa-2x"></i>
+                            {% endif %}
+                        </a>
+
+                        <div class="post-author-info">
+                            <a href="{% url 'user_detail' post.author.username %}">
+                                {{ post.author.profile.name|default:post.author.username }}
+                            </a>
+                            <small>{{ post.date_created|date:"M d, Y" }}</small>
+                        </div>
+                    </div>
+                </div>
+
                 <h2>{{ post.title }}</h2>
                 <p>{{ post.body }}</p>
 
@@ -37,27 +65,12 @@
                     {% endfor %}
                 </div>
 
-                <div class="post-author">
-                    {% if post.author.profile.profile_picture %}
-                        <img src="{{ post.author.profile.profile_picture.url }}"
-                            alt="Profile Picture"
-                            class="profile-picture">
-                    {% else %}
-                        <i class="fa-solid fa-circle-user fa-2x"></i>
-                    {% endif %}
-                    <span>
-                        {{ post.author.profile.name|default:post.author.username }}
-                        · {{ post.date_created|date:"M d, Y" }}
-                    </span>
-                </div>
-
                 <div class="post-actions">
                     <button
                         type="button"
                         class="like-button"
                         data-url="{% url 'like_post' post.id %}"
-                        data-liked="{% if request.user in post.likes.all %}true{% else %}false{% endif %}"
-                    >
+                        data-liked="{% if request.user in post.likes.all %}true{% else %}false{% endif %}">
                         <i class="fa-heart like-icon {% if request.user in post.likes.all %}fa-solid{% else %}fa-regular{% endif %}"></i>
                         <span class="like-count">{{ post.likes.count }}</span>
                     </button>
@@ -66,28 +79,93 @@
                 <hr>
 
                 <h3>Comments ({{ post.comments.count }})</h3>
-                <form method="POST" action="{% url 'add_comment' post.id %}" enctype="multipart/form-data">
+
+                <form method="POST"
+                    action="{% url 'add_comment' post.id %}"
+                    enctype="multipart/form-data"
+                    class="reply-composer">
                     {% csrf_token %}
-                    <input
-                        type="text"
+
+                    <textarea
                         name="body"
-                        placeholder="Write a comment..."
+                        placeholder="Write your reply..."
                         maxlength="250"
-                        required
-                    >
-                    <small class="comment-counter">0/250 characters</small>
-                    <input type="file" name="media" accept="image/*,video/*">
-                    <button type="submit">Comment</button>
+                        rows="1"
+                        required></textarea>
+
+                    <div class="reply-composer-bottom">
+                        <div class="reply-attachment">
+                            <button type="button" class="reply-attachment-button" title="Attach a file">
+                                <i class="fa-solid fa-paperclip"></i>
+                            </button>
+
+                            <input type="file"
+                                name="media"
+                                class="reply-file-input"
+                                accept="image/*,video/*"
+                                hidden>
+
+                            <span class="reply-file-name"></span>
+                        </div>
+
+                        <button type="submit" class="reply-submit-button">Reply</button>
+                    </div>
                 </form>
+
                 <div class="comment-list">
                     {% for comment in post.comments.all %}
                         {% if not comment.parent %}
                             {% include "testApp/comment.html" with comment=comment post=post %}
                         {% endif %}
+                    {% empty %}
+                        <p class="no-comments">No comments yet. Start the conversation!</p>
                     {% endfor %}
                 </div>
             </article>
         </section>
+        <dialog id="reply-modal" class="reply-modal">
+            <div class="reply-modal-content">
+                <div class="reply-modal-header">
+                    <h3>Reply</h3>
+                    <button type="button" id="close-reply-modal">&times;</button>
+                </div>
+
+                <form method="POST"
+                    action="{% url 'add_comment' post.id %}"
+                    enctype="multipart/form-data"
+                    id="reply-modal-form"
+                    class="reply-composer">
+
+                    {% csrf_token %}
+                    <input type="hidden" name="parent_id" id="reply-parent-id">
+
+                    <textarea
+                        name="body"
+                        placeholder="Write your reply..."
+                        maxlength="250"
+                        rows="1"
+                        required></textarea>
+
+                    <div class="reply-composer-bottom">
+                        <div class="reply-attachment">
+                            <button type="button" class="reply-attachment-button" title="Attach a file">
+                                <i class="fa-solid fa-paperclip"></i>
+                            </button>
+
+                            <input type="file"
+                                name="media"
+                                class="reply-file-input"
+                                accept="image/*,video/*"
+                                hidden>
+
+                            <span class="reply-file-name"></span>
+                        </div>
+
+                        <button type="submit" class="reply-submit-button">Reply</button>
+                    </div>
+                </form>
+            </div>
+        </dialog>
     </main>
 
     <script>
@@ -152,6 +230,63 @@
 
         imageDialog.addEventListener("close", function() {
             enlargedImage.src = "";
+        });
+    </script>
+    <script>
+        document.querySelectorAll(".reply-composer").forEach(function(form) {
+            const textarea = form.querySelector("textarea");
+            const attachmentButton = form.querySelector(".reply-attachment-button");
+            const fileInput = form.querySelector(".reply-file-input");
+            const fileName = form.querySelector(".reply-file-name");
+
+            function resizeTextarea() {
+                textarea.style.height = "auto";
+                textarea.style.height = Math.min(textarea.scrollHeight, 200) + "px";
+            }
+
+            textarea.addEventListener("input", resizeTextarea);
+
+            if (attachmentButton && fileInput) {
+                attachmentButton.addEventListener("click", function() {
+                    fileInput.click();
+                });
+
+                fileInput.addEventListener("change", function() {
+                    fileName.textContent = fileInput.files.length
+                        ? fileInput.files[0].name
+                        : "";
+                });
+            }
+
+            resizeTextarea();
+        });
+
+        const replyModal = document.getElementById("reply-modal");
+        const replyModalForm = document.getElementById("reply-modal-form");
+        const replyParentId = document.getElementById("reply-parent-id");
+
+        document.querySelectorAll(".comment-reply-button").forEach(function(button) {
+            button.addEventListener("click", function() {
+                replyParentId.value = button.dataset.commentId;
+                replyModal.showModal();
+            });
+        });
+
+        document.getElementById("close-reply-modal").addEventListener("click", function() {
+            replyModal.close();
+        });
+
+        replyModal.addEventListener("click", function(event) {
+            if (event.target === replyModal) {
+                replyModal.close();
+            }
+        });
+
+        replyModal.addEventListener("close", function() {
+            replyModalForm.reset();
+            replyParentId.value = "";
+            replyModalForm.querySelector(".reply-file-name").textContent = "";
+            replyModalForm.querySelector("textarea").style.height = "auto";
         });
     </script>
     <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>

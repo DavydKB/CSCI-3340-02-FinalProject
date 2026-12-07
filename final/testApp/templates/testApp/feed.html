@@ -13,7 +13,13 @@
     {% include "testApp/partials/sidebar.html" %}
     {% include "testApp/partials/post_modal.html" %}
     <main class="feed-container">
-
+        {% if messages %}
+            <div class="form-messages">
+                {% for message in messages %}
+                    <p class="form-message {{ message.tags }}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
         <div class="feed-layout">
             <section class="posts feed-posts">
                 {% for post in posts %}
@@ -118,7 +124,7 @@
         characterCounter(
             document.getElementById("{{ form.title.id_for_label }}"),
             document.getElementById("title-counter"),
-            100
+            50
         );
 
         characterCounter(

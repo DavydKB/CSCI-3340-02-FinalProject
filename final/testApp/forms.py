@@ -3,7 +3,49 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth import get_user_model
 from django.contrib.auth import authenticate
 from .models import Club, Event, Post, Comment
+from pathlib import Path
+from PIL import Image, UnidentifiedImageError
 
+def validate_media_file(upload, allow_images=True, allow_videos=True):
+    extension = Path(upload.name).suffix.lower()
+
+    image_extensions = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+    video_signatures = {
+        ".mp4": b"ftyp",
+        ".m4v": b"ftyp",
+        ".mov": b"ftyp",
+        ".webm": b"\x1a\x45\xdf\xa3"
+    }
+
+    if allow_images and extension in image_extensions:
+        try:
+            upload.seek(0)
+            image = Image.open(upload)
+            image.verify()
+            upload.seek(0)
+            return "image"
+        except (UnidentifiedImageError, OSError, ValueError):
+            upload.seek(0)
+            raise forms.ValidationError("The uploaded image is not a valid image file.")
+
+    if allow_videos and extension in video_signatures:
+        upload.seek(0)
+        header = upload.read(16)
+        upload.seek(0)
+
+        signature = video_signatures[extension]
+
+        if extension == ".webm" and header.startswith(signature):
+            return "video"
+
+        if extension != ".webm" and header[4:8] == signature:
+            return "video"
+
+        raise forms.ValidationError("The uploaded video is not a valid supported video file.")
+
+    raise forms.ValidationError(
+        "Unsupported file type. Use JPG, PNG, GIF, WebP, MP4, WebM, or MOV files."
+    )
 
 User = get_user_model()
 
@@ -84,6 +126,9 @@ class PostForm(forms.ModelForm):
     class Meta:
         model = Post
         fields = ["title", "body"]
+        widgets = {
+            "title": forms.TextInput(attrs={"maxlength": 50}),
+        }
 
 
 class EventForm(forms.ModelForm):
@@ -143,6 +188,14 @@ class ClubForm(forms.ModelForm):
         }
         
 class CommentForm(forms.ModelForm):
+    body = forms.CharField(
+        max_length=250,
+        widget=forms.Textarea(attrs={"maxlength": 250}),
+        error_messages={
+            "max_length": "Comments must be 250 characters or fewer."
+        }
+    )
+
     class Meta:
         model = Comment
         fields = ["body"]
