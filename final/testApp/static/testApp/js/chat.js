@@ -23,6 +23,20 @@ function displayMessages(messages) {
         row.className = "message-row " +
             (message.is_sender ? "sent" : "received");
 
+        const profilePicture = document.createElement("img");
+        if (message.profile_picture) {
+            profilePicture.src = message.profile_picture;
+            profilePicture.alt = "Profile Picture";
+            profilePicture.className = "chat-profile-picture";
+        } else {
+            const profileIcon = document.createElement("i");
+            profileIcon.className = "fa-solid fa-circle-user fa-2x chat-profile-icon";
+            row.appendChild(profileIcon);
+        }
+        if (message.profile_picture) {
+            row.appendChild(profilePicture);
+        }
+
         const bubble = document.createElement("div");
         bubble.className = "message-bubble";
 
@@ -107,10 +121,6 @@ async function refreshMessages() {
                 if (date) {
                     date.textContent = data.latest_message.date_sent;
                 }
-            }
-            const conversationList = document.getElementById("conversation-list");
-            if (conversationList && activeConversation) {
-                conversationList.prepend(activeConversation);
             }
         }
         

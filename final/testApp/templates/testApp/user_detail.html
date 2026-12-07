@@ -7,51 +7,178 @@
     <title>{{ profile_user.username }} | Profile</title>
     <link rel="stylesheet" href="{% static 'testApp/css/styles.css' %}">
     <link rel="stylesheet" href="{% static 'testApp/css/feed.css' %}">
-    <link rel="stylesheet" href="{% static 'testApp/css/search.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
     {% include "testApp/partials/sidebar.html" %}
     {% include "testApp/partials/post_modal.html" %}
 
-    <main class="search-container user-profile-container" id="main-content">
-        <a class="search-back-link" href="{% url 'search' %}">&larr; Back to search</a>
-        <section class="search-result-card user-profile-card">
-            <div class="search-user-avatar" aria-hidden="true">
-                {% if profile_user.profile.name %}
-                    {{ profile_user.profile.name|slice:":1"|upper }}
-                {% else %}
-                    {{ profile_user.username|slice:":1"|upper }}
+    <main class="feed-container">
+        {% if is_own_profile %}
+            <div class="post">
+                {% if messages %}
+                    {% for message in messages %}
+                        {% if message.tags == "error" %}
+                            <p style="color: red;">{{ message }}</p>
+                        {% else %}
+                            <p style="color: green;">{{ message }}</p>
+                        {% endif %}
+                    {% endfor %}
                 {% endif %}
-            </div>
-            <div>
-                <h1>{% if profile_user.profile.name %}{{ profile_user.profile.name }}{% else %}{{ profile_user.username }}{% endif %}</h1>
-                <p class="search-user-handle">@{{ profile_user.username }}</p>
-                {% if profile_user.profile.bio %}
-                    <p>{{ profile_user.profile.bio }}</p>
-                {% else %}
-                    <p class="search-muted">No bio yet.</p>
-                {% endif %}
-            </div>
-        </section>
 
-        <section class="search-section user-posts-section" aria-label="User posts">
-            <h2>Posts</h2>
-            <div class="search-result-list">
-                {% for post in posts %}
-                    <article class="search-result-card">
-                        <div class="search-result-heading">
-                            <h3><a href="{% url 'post_detail' post.id %}">{{ post.title }}</a></h3>
-                            <small>{{ post.date_created|date:"M j, Y" }}</small>
-                        </div>
-                        <p>{{ post.body|truncatewords:30 }}</p>
-                    </article>
-                {% empty %}
-                    <p class="search-no-category-results">This user has not posted yet.</p>
-                {% endfor %}
+                {% if profile_user.profile.profile_picture %}
+                    <img src="{{ profile_user.profile.profile_picture.url }}"
+                        alt="Profile Picture"
+                        style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">
+                {% else %}
+                    <i class="fa-solid fa-circle-user fa-4x"></i>
+                {% endif %}
+
+                <h2>{{ profile_user.profile.name|default:profile_user.username }}</h2>
+                <p>@{{ profile_user.username }}</p>
+                <p>{{ profile_user.profile.bio|default:"No bio yet." }}</p>
+
+                <details>
+                    <summary style="cursor: pointer;">Edit Profile</summary>
+
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        <p>
+                            <label>Profile Picture</label>
+                        </p>
+
+                        <input type="file" name="profile_picture"
+                            accept="image/*" required>
+
+                        <button type="submit" name="change_picture">
+                            Update Profile Picture
+                        </button>
+                    </form>
+
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <p>
+                            <label>Display Name</label>
+                            <input type="text" name="name"
+                                value="{{ profile_user.profile.name }}"
+                                maxlength="50" required>
+                        </p>
+
+                        <p>
+                            <label>Bio</label>
+                        </p>
+
+                        <textarea name="bio" rows="4"
+                            placeholder="Write something about yourself...">{{ profile_user.profile.bio }}</textarea>
+
+                        <p>
+                            <button type="submit" name="edit_profile">
+                                Save Changes
+                            </button>
+                        </p>
+                    </form>
+                </details>
             </div>
-        </section>
+        {% else %}
+            <div class="post">
+                {% if profile_user.profile.profile_picture %}
+                    <img src="{{ profile_user.profile.profile_picture.url }}"
+                        alt="Profile Picture"
+                        style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">
+                {% else %}
+                    <i class="fa-solid fa-circle-user fa-4x"></i>
+                {% endif %}
+
+                <h2>{{ profile_user.profile.name|default:profile_user.username }}</h2>
+                <p>@{{ profile_user.username }}</p>
+                <p>{{ profile_user.profile.bio|default:"No bio yet." }}</p>
+            </div>
+        {% endif %}
+
+        <h2>Posts</h2>
+
+        <div class="posts feed-posts">
+            {% for post in posts %}
+                <article class="post" data-post-url="{% url 'post_detail' post.id %}">
+                    <div class="post-author">
+                        <a href="{% url 'user_detail' post.author.username %}">
+                            {% if post.author.profile.profile_picture %}
+                                <img src="{{ post.author.profile.profile_picture.url }}"
+                                    alt="Profile Picture"
+                                    class="profile-picture">
+                            {% else %}
+                                <i class="fa-solid fa-circle-user fa-2x"></i>
+                            {% endif %}
+                        </a>
+                        <a href="{% url 'user_detail' post.author.username %}">
+                            <span>{{ post.author.profile.name|default:post.author.username }}</span>
+                        </a>
+                    </div>
+
+                    <h2>{{ post.title }}</h2>
+                    <p>{{ post.body }}</p>
+
+                    <div class="post-media-container">
+                        {% for media in post.media.all %}
+                            {% if media.media_type == "image" %}
+                                <img src="{{ media.file.url }}" alt="Post image" class="post-media">
+                            {% elif media.media_type == "video" %}
+                                <video controls class="post-media">
+                                    <source src="{{ media.file.url }}">
+                                </video>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <small>Posted on {{ post.date_created|date:"M d, Y" }}</small>
+
+                    <div class="post-actions">
+                        <button
+                            type="button"
+                            class="like-button"
+                            data-url="{% url 'like_post' post.id %}"
+                            data-liked="{% if request.user in post.likes.all %}true{% else %}false{% endif %}"
+                        >
+                            <i class="fa-heart like-icon {% if request.user in post.likes.all %}fa-solid{% else %}fa-regular{% endif %}"></i>
+                            <span class="like-count">{{ post.likes.count }}</span>
+                        </button>
+
+                        <a href="{% url 'post_detail' post.id %}" class="comments">
+                            <i class="fa-regular fa-comment"></i>
+                            <span>{{ post.comments.count }}</span>
+                        </a>
+                    </div>
+                </article>
+            {% empty %}
+                <p>No posts yet.</p>
+            {% endfor %}
+        </div>
     </main>
+
+    <script src="{% static 'testApp/js/likes.js' %}"></script>
+    <script src="{% static 'testApp/js/media-carousel.js' %}"></script>
+
+    <script>
+        document.querySelectorAll(".post[data-post-url]").forEach(function(post) {
+            post.addEventListener("click", function(event) {
+                const image = event.target.closest(".post-media-container img");
+                if (image) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    window.location.href = post.dataset.postUrl + "?image=" + encodeURIComponent(image.src);
+                    return;
+                }
+                if (event.target.closest(".carousel-control, .carousel-dot, .post-author, .post-media-container video, .like-button, .post-actions a")) {
+                    return;
+                }
+
+                window.location.href = post.dataset.postUrl;
+            });
+        });
+    </script>
+
     <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
 </body>
 </html>

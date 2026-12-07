@@ -15,6 +15,7 @@ body {
     align-items: center;
     padding: 20px 0;
     box-sizing: border-box;
+    line-height: normal;
 }
 
 .logo {
@@ -116,6 +117,14 @@ body {
 
 .feed-posts > .post * {
     cursor: inherit;
+}
+
+.profile-picture {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
 }
 
 .post-media {
@@ -276,6 +285,32 @@ body {
 
 .post-author {
     cursor: default;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.post-author a {
+    color: black;
+}
+
+.post-author a:hover {
+    text-decoration: underline;
+}
+
+.post-author-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.post-author-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
 }
 
 .post-actions button,

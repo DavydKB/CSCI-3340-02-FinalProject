@@ -63,19 +63,57 @@
                     {% if posts or active_type == "posts" %}
                         <section class="search-section" aria-label="Post results">
                             <h2>Posts <span>{{ counts.posts }}</span></h2>
-                            <div class="search-result-list">
+                            <div class="posts feed-posts">
                                 {% for post in posts %}
-                                    <article class="search-result-card">
-                                        <div class="search-result-heading">
-                                            <h3><a href="{% url 'post_detail' post.id %}">{{ post.title }}</a></h3>
-                                            <span>Post</span>
+                                    <article class="post" data-post-url="{% url 'post_detail' post.id %}">
+                                        <div class="post-author">
+                                            <a href="{% url 'user_detail' post.author.username %}">
+                                                {% if post.author.profile.profile_picture %}
+                                                    <img src="{{ post.author.profile.profile_picture.url }}"
+                                                        alt="Profile Picture"
+                                                        class="profile-picture">
+                                                {% else %}
+                                                    <i class="fa-solid fa-circle-user fa-2x"></i>
+                                                {% endif %}
+                                            </a>
+                                            <a href="{% url 'user_detail' post.author.username %}">
+                                                <span>{{ post.author.profile.name|default:post.author.username }}</span>
+                                            </a>
                                         </div>
-                                        <p>{{ post.body|truncatewords:30 }}</p>
-                                        <small>
-                                            Posted by
-                                            <a href="{% url 'user_detail' post.author.id %}">@{{ post.author.username }}</a>
-                                            · {{ post.date_created|date:"M j, Y" }}
-                                        </small>
+
+                                        <h2>{{ post.title }}</h2>
+                                        <p>{{ post.body }}</p>
+
+                                        <div class="post-media-container">
+                                            {% for media in post.media.all %}
+                                                {% if media.media_type == "image" %}
+                                                    <img src="{{ media.file.url }}" alt="Post image" class="post-media">
+                                                {% elif media.media_type == "video" %}
+                                                    <video controls class="post-media">
+                                                        <source src="{{ media.file.url }}">
+                                                    </video>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+
+                                        <small>Posted on {{ post.date_created|date:"M d, Y" }}</small>
+
+                                        <div class="post-actions">
+                                            <button
+                                                type="button"
+                                                class="like-button"
+                                                data-url="{% url 'like_post' post.id %}"
+                                                data-liked="{% if request.user in post.likes.all %}true{% else %}false{% endif %}"
+                                            >
+                                                <i class="fa-heart like-icon {% if request.user in post.likes.all %}fa-solid{% else %}fa-regular{% endif %}"></i>
+                                                <span class="like-count">{{ post.likes.count }}</span>
+                                            </button>
+
+                                            <a href="{% url 'post_detail' post.id %}" class="comments">
+                                                <i class="fa-regular fa-comment"></i>
+                                                <span>{{ post.comments.count }}</span>
+                                            </a>
+                                        </div>
                                     </article>
                                 {% empty %}
                                     <p class="search-no-category-results">No posts matched this search.</p>
@@ -92,17 +130,19 @@
                             <div class="search-result-list">
                                 {% for result_user in users %}
                                     <article class="search-result-card search-user-card">
-                                        <div class="search-user-avatar" aria-hidden="true">
-                                            {% if result_user.profile.name %}
-                                                {{ result_user.profile.name|slice:":1"|upper }}
+                                        <div class="search-user-avatar">
+                                            {% if result_user.profile.profile_picture %}
+                                                <img src="{{ result_user.profile.profile_picture.url }}"
+                                                    alt="Profile Picture"
+                                                    class="profile-picture">
                                             {% else %}
-                                                {{ result_user.username|slice:":1"|upper }}
+                                                <i class="fa-solid fa-circle-user fa-2x"></i>
                                             {% endif %}
                                         </div>
                                         <div>
                                             <div class="search-result-heading">
-                                                <h3><a href="{% url 'user_detail' result_user.id %}">
-                                                    {% if result_user.profile.name %}{{ result_user.profile.name }}{% else %}{{ result_user.username }}{% endif %}
+                                                <h3><a href="{% url 'user_detail' result_user.username %}">
+                                                    {{ result_user.profile.name|default:result_user.username }}
                                                 </a></h3>
                                                 <span>User</span>
                                             </div>
@@ -179,6 +219,30 @@
             </div>
         {% endif %}
     </main>
+
+    <script src="{% static 'testApp/js/likes.js' %}"></script>
+    <script src="{% static 'testApp/js/media-carousel.js' %}"></script>
+
+    <script>
+        document.querySelectorAll(".post[data-post-url]").forEach(function(post) {
+            post.addEventListener("click", function(event) {
+                const image = event.target.closest(".post-media-container img");
+                if (image) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    window.location.href = post.dataset.postUrl + "?image=" + encodeURIComponent(image.src);
+                    return;
+                }
+
+                if (event.target.closest(".carousel-control, .carousel-dot, .post-author, .post-media-container video, .like-button, .post-actions a")) {
+                    return;
+                }
+
+                window.location.href = post.dataset.postUrl;
+            });
+        });
+    </script>
+
     <script src="{% static 'testApp/js/post-modal.js' %}" defer></script>
 </body>
 </html>

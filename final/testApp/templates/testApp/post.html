@@ -37,10 +37,19 @@
                     {% endfor %}
                 </div>
 
-                <small>
-                    Posted by {{ post.author }}
-                    on {{ post.date_created|date:"M d, Y" }}
-                </small>
+                <div class="post-author">
+                    {% if post.author.profile.profile_picture %}
+                        <img src="{{ post.author.profile.profile_picture.url }}"
+                            alt="Profile Picture"
+                            class="profile-picture">
+                    {% else %}
+                        <i class="fa-solid fa-circle-user fa-2x"></i>
+                    {% endif %}
+                    <span>
+                        {{ post.author.profile.name|default:post.author.username }}
+                        · {{ post.date_created|date:"M d, Y" }}
+                    </span>
+                </div>
 
                 <div class="post-actions">
                     <button

@@ -1,3 +1,4 @@
+
 .search-container {
     width: calc(100% - 207px);
     max-width: 900px;
@@ -193,8 +194,7 @@
     font-weight: 700;
 }
 
-.search-user-card,
-.user-profile-card {
+.search-user-card {
     display: grid;
     grid-template-columns: 56px minmax(0, 1fr);
     align-items: start;
@@ -207,11 +207,17 @@
     height: 56px;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
     border-radius: 50%;
     background: #eaf4fb;
     color: #005494;
     font-size: 22px;
     font-weight: 800;
+}
+
+.search-user-avatar .profile-picture {
+    width: 56px;
+    height: 56px;
 }
 
 .search-user-handle {
@@ -248,25 +254,6 @@
     color: #666;
 }
 
-.search-back-link {
-    display: inline-block;
-    margin-bottom: 16px;
-    font-weight: 700;
-}
-
-.user-profile-card {
-    margin-bottom: 28px;
-}
-
-.user-profile-card h1 {
-    margin: 0;
-    font-size: 26px;
-}
-
-.user-posts-section > h2 {
-    margin-bottom: 10px;
-}
-
 @media (max-width: 800px) {
     .search-container {
         width: 100%;
@@ -291,4 +278,19 @@
     .search-result-card {
         padding: 14px;
     }
+}
+
+.post-author-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.post-author-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
 }

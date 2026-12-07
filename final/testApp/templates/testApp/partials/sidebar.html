@@ -27,9 +27,9 @@
                 <i class="fa-solid fa-users"></i>
                 Clubs
             </a>
-            <a href="{% url 'profile_page' %}">
+            <a href="{% url 'user_detail' request.user.username %}">
                 <i class="fa-solid fa-user"></i>
-                <span>Profile</span>
+                Profile
             </a>
             <a href="{% url 'settings' %}">
                 <i class="fa-solid fa-gear"></i>

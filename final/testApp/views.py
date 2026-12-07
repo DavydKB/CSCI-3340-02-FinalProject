@@ -1,21 +1,18 @@
 from django import forms
-from django.contrib.auth import logout
+from django.contrib.auth import logout, update_session_auth_hash, login, get_user_model
 from django.contrib.auth.forms import PasswordChangeForm
-from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.decorators import login_required #Need to login to see page.
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.shortcuts import render,redirect,get_object_or_404
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.db.models import Q, Count, Max, F
-from .models import Club, Event, Post, PostMedia, Comment, CommentMedia, Conversation, Message, Profile
-from django.contrib.auth import login, get_user_model
-from django.contrib.auth.decorators import login_required #Need to login to see page.
-from .forms import *
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.contrib import messages
-
+from .models import Club, Event, Post, PostMedia, Comment, CommentMedia, Conversation, Message, Profile
+from .forms import *
 def home(request):
     if request.user.is_authenticated:
         return redirect("feed")
@@ -235,17 +232,18 @@ def get_messages(request, conversation_id):
         data.append({
             "sender": message.sender.username,
             "body": message.body,
-            "date_sent": message.date_sent.strftime("%b %d, %Y - %I:%M %p"),
+            "date_sent": message.date_sent.strftime("%b %d, %Y - %I:%M %p").replace(" - 0", " - "),
             "file_url": message.file.url if message.file else None,
             "is_sender": message.sender == request.user,
             "id": message.id,
+            "profile_picture": message.sender.profile.profile_picture.url if hasattr(message.sender, "profile") and message.sender.profile.profile_picture else None,
         })
 
     return JsonResponse({
         "messages": data,
         "latest_message": {
             "body": messages.last().body or "Attachment",
-            "date_sent": messages.last().date_sent.strftime("%b %d, %Y - %I:%M %p")
+            "date_sent": messages.last().date_sent.strftime("%b %d, %Y - %I:%M %p").replace(" - 0", " - ")
         } if messages.exists() else None
     })
 
@@ -283,54 +281,6 @@ def new_chat(request):
 
     return render(request, "testApp/chat/new_chat.html")
     
-@login_required
-def profile(request):
-    profile, created = Profile.objects.get_or_create(
-        user=request.user,
-        defaults={"name": request.user.username}
-    )
-
-    if request.method == "POST":
-
-        if "change_picture" in request.POST:
-            picture = request.FILES.get("profile_picture")
-
-            if picture:
-                try:
-                    picture = forms.ImageField().clean(picture)
-                    profile.profile_picture = picture
-                    profile.save()
-                    messages.success(request, "Profile picture updated!")
-                except ValidationError:
-                    messages.error(request, "Please upload a valid image.")
-
-            return redirect("profile_page")
-
-        elif "edit_profile" in request.POST:
-            name = request.POST.get("name", "").strip()
-            bio = request.POST.get("bio", "").strip()
-
-            if not name or len(name) > 50:
-                messages.error(request, "Please enter a valid name.")
-                return redirect("profile_page")
-
-            profile.name = name
-            profile.bio = bio
-            profile.save()
-
-            messages.success(request, "Profile updated successfully!")
-            return redirect("profile_page")
-
-    posts = Post.objects.filter(
-        author=request.user
-    ).order_by("-date_created")
-
-    return render(request, "testApp/profile.html", {
-        "profile": profile,
-        "posts": posts,
-        "form": PostForm()
-    })
-
 @login_required
 def search(request):
     _delete_expired_events()
@@ -392,14 +342,52 @@ def search(request):
     })
 
 @login_required
-def user_detail(request, user_id):
-    user = get_object_or_404(
+def user_detail(request, username):
+    profile_user = get_object_or_404(
         get_user_model().objects.select_related("profile"),
-        id=user_id,
+        username=username
     )
+
+    profile, created = Profile.objects.get_or_create(
+        user=profile_user,
+        defaults={"name": profile_user.username}
+    )
+
+    if request.method == "POST" and request.user == profile_user:
+
+        if "change_picture" in request.POST:
+            picture = request.FILES.get("profile_picture")
+
+            if picture:
+                try:
+                    picture = forms.ImageField().clean(picture)
+                    profile.profile_picture = picture
+                    profile.save()
+                    messages.success(request, "Profile picture updated!")
+                except ValidationError:
+                    messages.error(request, "Please upload a valid image.")
+
+            return redirect("user_detail", username=username)
+
+        elif "edit_profile" in request.POST:
+            name = request.POST.get("name", "").strip()
+            bio = request.POST.get("bio", "").strip()
+
+            if not name or len(name) > 50:
+                messages.error(request, "Please enter a valid name.")
+                return redirect("user_detail", username=username)
+
+            profile.name = name
+            profile.bio = bio
+            profile.save()
+
+            messages.success(request, "Profile updated successfully!")
+            return redirect("user_detail", username=username)
+
     return render(request, "testApp/user_detail.html", {
-        "profile_user": user,
-        "posts": user.posts.order_by("-date_created"),
+        "profile_user": profile_user,
+        "posts": profile_user.posts.order_by("-date_created"),
+        "is_own_profile": request.user == profile_user
     })
 
 @login_required

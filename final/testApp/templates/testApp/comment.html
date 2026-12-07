@@ -1,5 +1,13 @@
+{% load static %}
 <div class="comment">
-    <strong>{{ comment.author.username }}</strong>
+    {% if comment.author.profile.profile_picture %}
+        <img src="{{ comment.author.profile.profile_picture.url }}"
+            alt="Profile Picture"
+            class="profile-picture">
+    {% else %}
+        <i class="fa-solid fa-circle-user fa-2x"></i>
+    {% endif %}
+    <span>{{ comment.author.profile.name|default:comment.author.username }}</span>
     <p>{{ comment.body }}</p>
     <small>{{ comment.date_created }}</small>
 
