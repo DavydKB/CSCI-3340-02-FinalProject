@@ -28,3 +28,11 @@ pip install -r requirements.txt
 ## Quick Notes
 - The email backend is configured for console-based development rather than sending real emails.
 - The application is intended to run locally during development.
+
+##Developers:
+- DavydKB:
+Davyd Bangsalud
+- vacuna04:
+Victoria Acuna
+- DecentProgrammer21
+David Pulido:
