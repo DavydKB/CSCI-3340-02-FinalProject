@@ -70,6 +70,9 @@
                     {% endif %}
 
                     <div class="event-details">
+                        {% if event.image %}
+                            <img src="{{ event.image.url }}" alt="{{ event.name }}" class="event-card-image">
+                        {% endif %}
                         <h2><a href="{% url 'event_detail' event.id %}">{{ event.name }}</a></h2>
                         {% if event.start_time %}
                             <p class="event-time">
@@ -100,7 +103,7 @@
             &times;
         </button>
 
-        <form method="POST" action="{% url 'event_page' %}">
+        <form method="POST" action="{% url 'event_page' %}" enctype="multipart/form-data">
             {% csrf_token %}
             <h2>Create event</h2>
 

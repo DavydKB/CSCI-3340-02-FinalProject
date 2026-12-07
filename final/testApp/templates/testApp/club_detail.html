@@ -17,7 +17,11 @@
     <main class="clubs-container" id="main-content">
         <a class="club-view-link" href="{% url 'club_search' %}">&larr; Back to clubs</a>
         <section class="club-detail-card">
-            <div class="club-avatar" aria-hidden="true">{{ club.name|slice:":1"|upper }}</div>
+            {% if club.image %}
+                <img src="{{ club.image.url }}" alt="{{ club.name }}" class="club-detail-image">
+            {% else %}
+                <div class="club-avatar" aria-hidden="true">{{ club.name|slice:":1"|upper }}</div>
+            {% endif %}
             <div class="club-details">
                 <h1>{{ club.name }}</h1>
                 {% if club.description %}
@@ -39,6 +43,37 @@
                     </form>
                 {% endif %}
 
+                {% if is_owner %}
+                    <button type="button" class="submit-club-button" onclick="document.getElementById('edit-club-dialog').showModal()">
+                        Edit club
+                    </button>
+
+                    <dialog id="edit-club-dialog" class="club-dialog" {% if form.errors %}open{% endif %}>
+                        <button type="button" class="close-button" aria-label="Close club form" onclick="document.getElementById('edit-club-dialog').close()">
+                            &times;
+                        </button>
+
+                        <form method="POST" action="{% url 'edit_club' club.id %}" enctype="multipart/form-data">
+                            {% csrf_token %}
+                            <h2>Edit club</h2>
+
+                            {{ form.non_field_errors }}
+
+                            {% for field in form %}
+                                <div class="club-field {% if field.errors %}field-error{% endif %}">
+                                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% for error in field.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
+
+                            <button type="submit" class="submit-club-button">Save changes</button>
+                        </form>
+                    </dialog>
+                {% endif %}
+                
                 <section class="club-members-list" aria-label="Club members">
                     <h2>Members</h2>
                     <ul>

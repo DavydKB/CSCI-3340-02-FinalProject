@@ -95,6 +95,26 @@
                         View all events
                     </a>
                 </section>
+                <section class="feed-my-clubs">
+                    <h2>My Clubs</h2>
+
+                    {% for club in my_clubs %}
+                        <a href="{% url 'club_detail' club.id %}" class="feed-my-club">
+                            {% if club.image %}
+                                <img src="{{ club.image.url }}" alt="" class="feed-my-club-image">
+                            {% else %}
+                                <span class="feed-my-club-avatar">{{ club.name|slice:":1"|upper }}</span>
+                            {% endif %}
+                            <span>{{ club.name }}</span>
+                        </a>
+                    {% empty %}
+                        <p>You haven't joined any clubs yet.</p>
+                    {% endfor %}
+
+                    <a href="{% url 'club_search' %}" class="view-all-events">
+                        Find clubs
+                    </a>
+                </section>
             </aside>
         </div>
     </main>

@@ -149,7 +149,7 @@ class EventForm(forms.ModelForm):
 
     class Meta:
         model = Event
-        fields = ["name", "description", "start_time", "end_time"]
+        fields = ["name", "description", "image", "start_time", "end_time"]
         widgets = {
             "name": forms.TextInput(attrs={
                 "placeholder": "Event name",
@@ -158,6 +158,9 @@ class EventForm(forms.ModelForm):
             "description": forms.Textarea(attrs={
                 "placeholder": "Add event details…",
                 "rows": 4,
+            }),
+            "image": forms.ClearableFileInput(attrs={
+                "accept": "image/*"
             }),
         }
 
@@ -175,7 +178,7 @@ class EventForm(forms.ModelForm):
 class ClubForm(forms.ModelForm):
     class Meta:
         model = Club
-        fields = ["name", "description"]
+        fields = ["name", "description", "image"]
         widgets = {
             "name": forms.TextInput(attrs={
                 "placeholder": "Club name",
@@ -184,6 +187,9 @@ class ClubForm(forms.ModelForm):
             "description": forms.Textarea(attrs={
                 "placeholder": "What does this club do?",
                 "rows": 4,
+            }),
+            "image": forms.ClearableFileInput(attrs={
+                "accept": "image/*"
             }),
         }
         

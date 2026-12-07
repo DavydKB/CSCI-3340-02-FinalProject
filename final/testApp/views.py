@@ -81,12 +81,18 @@ def feed(request):
     posts = Post.objects.order_by("-date_created")
     upcoming_events = Event.objects.filter(
         end_time__gt=timezone.now()
-    ).order_by("start_time")[:5]
+    ).order_by(
+        F("start_time").asc(nulls_last=True),
+        "end_time"
+    )[:5]
+
+    my_clubs = request.user.clubs.all().order_by("name")[:5]
 
     return render(request, "testApp/feed.html", {
         "posts": posts,
         "form": form,
-        "upcoming_events": upcoming_events
+        "upcoming_events": upcoming_events,
+        "my_clubs": my_clubs
     })
 
 @login_required
@@ -558,7 +564,7 @@ def events(request):
     _delete_expired_events()
 
     if request.method == "POST":
-        form = EventForm(request.POST)
+        form = EventForm(request.POST, request.FILES)
         if form.is_valid():
             event = form.save(commit=False)
             event.created_by = request.user
@@ -577,11 +583,13 @@ def events(request):
             Q(name__icontains=query) | Q(description__icontains=query)
         )
 
-    if status == "upcoming":
-        events = events.order_by("start_time")
-    else:
+    if status != "upcoming":
         status = "all"
-        events = events.order_by("-start_time")
+
+    events = events.order_by(
+        F("start_time").asc(nulls_last=True),
+        "end_time"
+    )
 
     return render(request, "testApp/events.html", {
         "events": events,
@@ -593,16 +601,33 @@ def events(request):
 @login_required
 def event_detail(request, event_id):
     _delete_expired_events()
-    event = get_object_or_404(
-        Event,
-        id=event_id,
-        end_time__gt=timezone.now(),
-    )
+    event = get_object_or_404(Event, id=event_id, end_time__gt=timezone.now())
+    form = EventForm(instance=event)
+
     return render(request, "testApp/event_detail.html", {
         "event": event,
+        "form": form,
         "is_participant": event.participants.filter(id=request.user.id).exists(),
         "participant_count": event.participants.count(),
         "is_creator": event.created_by_id == request.user.id,
+    })
+
+@login_required
+@require_POST
+def edit_event(request, event_id):
+    event = get_object_or_404(Event, id=event_id, created_by=request.user)
+    form = EventForm(request.POST, request.FILES, instance=event)
+
+    if form.is_valid():
+        form.save()
+        return redirect("event_detail", event_id=event.id)
+
+    return render(request, "testApp/event_detail.html", {
+        "event": event,
+        "form": form,
+        "is_participant": event.participants.filter(id=request.user.id).exists(),
+        "participant_count": event.participants.count(),
+        "is_creator": True,
     })
 
 @login_required
@@ -640,7 +665,7 @@ def delete_event(request, event_id):
 @login_required
 def clubs(request):
     if request.method == "POST":
-        form = ClubForm(request.POST)
+        form = ClubForm(request.POST, request.FILES)
         if form.is_valid():
             club = form.save(commit=False)
             club.created_by = request.user
@@ -651,15 +676,20 @@ def clubs(request):
         form = ClubForm()
 
     query = request.GET.get("q", "").strip()
-    clubs = Club.objects.all()
+    my_clubs = request.user.clubs.all().order_by("name")
+
+    clubs = Club.objects.exclude(members=request.user)
+
     if query:
         clubs = clubs.filter(
             Q(name__icontains=query) | Q(description__icontains=query)
         )
+
     clubs = clubs.order_by("name")
 
     return render(request, "testApp/clubs.html", {
         "clubs": clubs,
+        "my_clubs": my_clubs,
         "form": form,
         "query": query,
     })
@@ -667,12 +697,34 @@ def clubs(request):
 @login_required
 def club_detail(request, club_id):
     club = get_object_or_404(Club, id=club_id)
+    form = ClubForm(instance=club)
+
     return render(request, "testApp/club_detail.html", {
         "club": club,
+        "form": form,
         "is_member": club.members.filter(id=request.user.id).exists(),
         "member_count": club.members.count(),
         "members": club.members.all(),
         "is_owner": club.created_by_id == request.user.id,
+    })
+
+@login_required
+@require_POST
+def edit_club(request, club_id):
+    club = get_object_or_404(Club, id=club_id, created_by=request.user)
+    form = ClubForm(request.POST, request.FILES, instance=club)
+
+    if form.is_valid():
+        form.save()
+        return redirect("club_detail", club_id=club.id)
+
+    return render(request, "testApp/club_detail.html", {
+        "club": club,
+        "form": form,
+        "is_member": club.members.filter(id=request.user.id).exists(),
+        "member_count": club.members.count(),
+        "members": club.members.all(),
+        "is_owner": True,
     })
 
 @login_required

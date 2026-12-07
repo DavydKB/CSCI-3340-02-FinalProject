@@ -41,13 +41,46 @@
                 <button type="submit">Search</button>
             </div>
         </form>
+        <section class="my-clubs-section">
+            <h2>My Clubs</h2>
 
+            <div class="club-grid">
+                {% for club in my_clubs %}
+                    <article class="club-card">
+                        {% if club.image %}
+                            <img src="{{ club.image.url }}" alt="{{ club.name }}" class="club-card-image">
+                        {% else %}
+                            <div class="club-avatar" aria-hidden="true">
+                                {{ club.name|slice:":1"|upper }}
+                            </div>
+                        {% endif %}
+                        <div class="club-details">
+                            <h2><a href="{% url 'club_detail' club.id %}">{{ club.name }}</a></h2>
+                            {% if club.description %}
+                                <p>{{ club.description }}</p>
+                            {% else %}
+                                <p class="club-no-description">No description yet.</p>
+                            {% endif %}
+                            <a class="club-view-link" href="{% url 'club_detail' club.id %}">View club details</a>
+                        </div>
+                    </article>
+                {% empty %}
+                    <p>You haven't joined any clubs yet.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <h2 class="discover-clubs-heading">Discover Clubs</h2>
         <section class="club-grid" aria-label="Club results">
             {% for club in clubs %}
                 <article class="club-card">
-                    <div class="club-avatar" aria-hidden="true">
-                        {{ club.name|slice:":1"|upper }}
-                    </div>
+                    {% if club.image %}
+                        <img src="{{ club.image.url }}" alt="{{ club.name }}" class="club-card-image">
+                    {% else %}
+                        <div class="club-avatar" aria-hidden="true">
+                            {{ club.name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
                     <div class="club-details">
                         <h2><a href="{% url 'club_detail' club.id %}">{{ club.name }}</a></h2>
                         {% if club.description %}
@@ -73,7 +106,7 @@
             &times;
         </button>
 
-        <form method="POST" action="{% url 'club_search' %}">
+        <form method="POST" action="{% url 'club_search' %}" enctype="multipart/form-data">
             {% csrf_token %}
             <h2>Create club</h2>
 

@@ -482,3 +482,46 @@ body {
     pointer-events: auto;
     box-sizing: border-box;
 }
+
+.feed-my-clubs {
+    margin-top: 15px;
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+}
+
+.feed-my-clubs h2 {
+    margin-top: 0;
+}
+
+.feed-my-club {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #ddd;
+    color: inherit;
+    text-decoration: none;
+}
+
+.feed-my-club:hover {
+    color: #0066b3;
+}
+
+.feed-my-club-image,
+.feed-my-club-avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.feed-my-club-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eaf4fb;
+    color: #005494;
+    font-weight: bold;
+}

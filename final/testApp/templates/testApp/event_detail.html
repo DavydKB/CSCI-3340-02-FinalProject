@@ -17,6 +17,9 @@
     <main class="events-container" id="main-content">
         <a class="event-view-link" href="{% url 'event_page' %}">&larr; Back to events</a>
         <article class="event-detail-card">
+            {% if event.image %}
+                <img src="{{ event.image.url }}" alt="{{ event.name }}" class="event-detail-image">
+            {% endif %}
             <div class="event-details">
                 <h1>{{ event.name }}</h1>
                 <p class="event-time">
@@ -43,12 +46,42 @@
                     </form>
                 {% endif %}
 
-                {% if is_creator %}
-                    <form method="POST" action="{% url 'delete_event' event.id %}">
+
+            {% if is_creator %}
+                <button type="button" class="submit-event-button" onclick="document.getElementById('edit-event-dialog').showModal()">
+                    Edit event
+                </button>
+
+                <dialog id="edit-event-dialog" class="event-dialog" {% if form.errors %}open{% endif %}>
+                    <button type="button" class="close-button" aria-label="Close event form" onclick="document.getElementById('edit-event-dialog').close()">
+                        &times;
+                    </button>
+
+                    <form method="POST" action="{% url 'edit_event' event.id %}" enctype="multipart/form-data">
                         {% csrf_token %}
-                        <button class="delete-event-button" type="submit">Delete event</button>
+                        <h2>Edit event</h2>
+
+                        {{ form.non_field_errors }}
+
+                        {% for field in form %}
+                            <div class="event-field {% if field.errors %}field-error{% endif %}">
+                                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% for error in field.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
+
+                        <button type="submit" class="submit-event-button">Save changes</button>
                     </form>
-                {% endif %}
+                </dialog>
+
+                <form method="POST" action="{% url 'delete_event' event.id %}">
+                    {% csrf_token %}
+                    <button class="delete-event-button" type="submit">Delete event</button>
+                </form>
+            {% endif %}
             </div>
         </article>
     </main>

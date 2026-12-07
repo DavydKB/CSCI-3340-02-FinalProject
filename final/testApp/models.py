@@ -179,6 +179,11 @@ class Event (models.Model):
         related_name="events",
         blank=True,
     )
+    image = models.ImageField(
+        upload_to="event_images/",
+        blank=True,
+        null=True
+    )
 
     def __str__(self):
 	    return self.name
@@ -197,6 +202,11 @@ class Club (models.Model):
         settings.AUTH_USER_MODEL,
         related_name="clubs",
         blank=True,
+    )
+    image = models.ImageField(
+        upload_to="club_images/",
+        blank=True,
+        null=True
     )
 
     def __str__(self):
